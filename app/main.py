@@ -4,7 +4,6 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
-from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.api import analytics, auth, health, redirect, urls
 from app.cache.flush_worker import run_flush_worker_async
@@ -12,6 +11,7 @@ from app.database.bootstrap import initialize_database
 from app.database.config import settings
 from app.middleware.concurrency import ConcurrencyLimiterMiddleware
 from app.middleware.error_handlers import register_exception_handlers
+from app.middleware.metrics import MetricsMiddleware, expose_metrics
 from app.utils.logging import configure_logging
 
 configure_logging()
@@ -50,7 +50,8 @@ async def lifespan(_: FastAPI):
 
 def create_app() -> FastAPI:
     app = FastAPI(title="Link Forge", version="0.1.0", lifespan=lifespan)
-    Instrumentator().instrument(app).expose(app, endpoint="/metrics")
+    expose_metrics(app)
+    app.add_middleware(MetricsMiddleware)
 
     app.add_middleware(
         ConcurrencyLimiterMiddleware,

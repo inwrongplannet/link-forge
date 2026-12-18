@@ -43,11 +43,10 @@ All uvicorn loggers are reconfigured to use the JSON formatter with `propagate=F
 
 ### Auto-Instrumentation
 
-The `prometheus-fastapi-instrumentator` library automatically tracks:
+`app/middleware/metrics.py` (a lightweight ASGI middleware over prometheus-client) tracks:
 
 - **`http_requests_total`** — Total HTTP requests (by method, handler, status)
 - **`http_request_duration_seconds`** — Request latency histogram (by method, handler)
-- **`http_request_size_bytes`** — Request body size
 - **`http_response_size_bytes`** — Response body size
 - **`http_requests_in_progress`** — Gauge of concurrent requests
 

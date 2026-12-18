@@ -70,7 +70,7 @@ Client Request
 | Auth | PyJWT + bcrypt | 2.13.0 / 5.0.0 |
 | Validation | Pydantic | 2.13.4 |
 | Rate Limiting | SlowAPI | 0.1.10 |
-| Metrics | prometheus-fastapi-instrumentator, prometheus-client | — |
+| Metrics | prometheus-client (own ASGI middleware) | — |
 | Testing | pytest + httpx | 8.2.2 / 0.27.0 |
 | Load Testing | Locust, k6 | — |
 | Containerization | Docker + Docker Compose | — |
@@ -83,7 +83,7 @@ The app is created via a factory function `create_app()` in `app/main.py`. This:
 1. Creates a `FastAPI` instance with a `lifespan` context manager
 2. On startup, calls `initialize_database()` to run `Base.metadata.create_all()`
 3. Starts the click flush worker as an `asyncio.create_task` (not a thread)
-4. Instruments the app with Prometheus via `Instrumentator()`
+4. Instruments the app with Prometheus via `MetricsMiddleware`
 5. Includes all API routers (`health`, `urls`, `redirect`, `auth`, `analytics`)
 6. Registers global exception handlers for `SQLAlchemyError`, `RequestValidationError`, and `Exception`
 7. Configures SlowAPI rate limiting middleware

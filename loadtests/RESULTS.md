@@ -44,6 +44,9 @@ It serves as evidence of meeting our performance goals (1000 RPS, p95 < 100ms, <
 | 31 | 2026-12-18-22h43 | k6 | 500 | 2 minutes | 84,789 | 641 | 706.5 | 5.34 | 314ms | 580ms | — | 22.20s | 0.76% | — |
 | 32 | 2026-12-18-22h45 | k6 | 500 | 2 minutes | 92,078 | 580 | 767.1 | 4.83 | 297ms | 598ms | — | 11.47s | 0.63% | — |
 | 33 | 2026-12-18-22h47 | k6 | 500 | 2 minutes | 86,748 | 699 | 722.9 | 5.83 | 310ms | 622ms | — | 16.00s | 0.81% | — |
+| 34 | 2026-12-18-22h51 | k6 | 500 | 2 minutes | 93,755 | 621 | 781.2 | 5.17 | 245ms | 605ms | — | 30.30s | 0.66% | — |
+| 35 | 2026-12-18-22h54 | k6 | 500 | 2 minutes | 91,943 | 545 | 765.7 | 4.54 | 307ms | 562ms | — | 21.06s | 0.59% | — |
+| 36 | 2026-12-18-22h56 | k6 | 500 | 2 minutes | 93,211 | 624 | 776.7 | 5.20 | 270ms | 594ms | — | 10.92s | 0.67% | — |
 
 ---
 
@@ -78,6 +81,9 @@ All runs used 500 Virtual Users, 30s duration, no rate limiting.
 | **Run 31** | **706** | **314ms** | **580ms** | **—** | **0.76%** | **Step 3a-ii: uvloop + httptools installed. All 503.** |
 | **Run 32** | **767** | **297ms** | **598ms** | **—** | **0.63%** | **Step 3a-ii repeat. All 503.** |
 | **Run 33** | **723** | **310ms** | **622ms** | **—** | **0.81%** | **Step 3a-ii repeat. All 503.** |
+| **Run 34** | **781** | **245ms** | **605ms** | **—** | **0.66%** | **Step 3b: lightweight metrics middleware. All 503.** |
+| **Run 35** | **766** | **307ms** | **562ms** | **—** | **0.59%** | **Step 3b: lightweight metrics middleware. All 503.** |
+| **Run 36** | **777** | **270ms** | **594ms** | **—** | **0.67%** | **Step 3b: lightweight metrics middleware. All 503.** |
 
 ### Run 14: 2026-08-30-10h21 (500 Users) — Post RC-1 Fix
 
@@ -986,3 +992,4 @@ The `ConcurrencyLimiterMiddleware` semaphore queues excess requests (beyond 40 c
 | 2026-12-18 | **Where we stand after step 2** (Run 28 vs Run 20 baseline): RPS 439 → 597 (+36%), p50 781 → 422ms, p95 1.35s → 871ms, error rate 0% → 0.45% (all 503 overload rejections, none are bugs). Targets are 1000 RPS, p95 < 100ms, <1% errors. 4 workers saturate ~420% CPU, so each worker handles ~140 RPS (~7ms CPU per redirect). | — | Next (step 3): cut per-request CPU (instrumentator route matching, FastAPI dependency/routing overhead on the redirect path, uvicorn uvloop/httptools, consider a minimal ASGI fast path for redirects). Also raise `max_concurrent_requests` or set `socket_timeout` explicitly once CPU headroom exists. |
 | 2026-12-18 | **Step 3a-i: silence uvicorn access log.** With the Alembic logging fix, per-request JSON access lines were being written to stdout (~600 lines/s). `--no-access-log` alone did nothing because `configure_logging()` re-attaches a handler to `uvicorn.access`; the logger level is now WARNING. Runs 29–30: 534 and 559 RPS, p95 0.90–0.95s, i.e. no measurable change within run-to-run noise (±10%), so Runs 27–28's 594–597 RPS vs these is noise. Kept because it removes log flooding. | `app/utils/logging.py`, `Dockerfile`, `docker-compose.yml` | Neutral on throughput, cleaner logs. |
 | 2026-12-18 | **Step 3a-ii: uvloop + httptools.** The image had plain `uvicorn` with neither installed, so it used asyncio and h11. Adding both (uvicorn picks them up automatically) gave Runs 31–33: 707, 767, 723 RPS, p50 ~300ms, p95 0.58–0.62s, errors 0.63–0.81% (all 503). That is +25–30% RPS and about −35% p95 vs Runs 29–30, and 1.6–1.75× the Run 20 baseline of 439 RPS. | `requirements.txt` | Clear win. Still short of 1000 RPS and p95 < 100ms. |
+| 2026-12-18 | **Step 3b: replace prometheus-fastapi-instrumentator with a pure ASGI metrics middleware** (`app/middleware/metrics.py`). Same metric names/labels as documented (`http_requests_total{method,handler,status}`, `http_request_duration_seconds{handler,method}`, `http_requests_in_progress`); the handler label comes from `scope["route"]` so no route matching per request. Dropped request/response size histograms. Runs 34–36: 781, 766, 777 RPS (mean 775 vs 732 for Runs 31–33, +6%), p95 0.56–0.61s, errors 0.59–0.67% (all 503). Small but consistent gain. | `app/middleware/metrics.py`, `app/main.py`, `requirements.txt`, `tests/unit/test_metrics_middleware.py` | Cumulative since baseline (Run 20: 439 RPS, p95 1.35s): +77% RPS, p95 −57%. |
