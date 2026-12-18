@@ -1,6 +1,24 @@
 # Link Forge
 
-Link Forge is a robust, production-ready URL shortener API built with FastAPI. It features JWT-based authentication, Redis caching, rate limiting, and PostgreSQL for persistent storage.
+[![CI](https://github.com/inwrongplannet/link-forge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/inwrongplannet/link-forge/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/inwrongplannet/link-forge)](https://github.com/inwrongplannet/link-forge/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Link Forge is a URL shortener API built with FastAPI. It features JWT-based authentication, Redis caching, rate limiting, and PostgreSQL for persistent storage.
+
+**[Read how it was built, broken and fixed →](https://link-forge-g8fq.netlify.app)**
+
+## Performance
+
+Measured with k6 on one 12-core machine that also ran the load test, with the rate limiter on.
+
+| Redirects | Goal | Result |
+| :--- | :--- | :--- |
+| Requests per second (500 users, flat out) | 1,000 | **1,646** |
+| Errors (500 users, flat out) | under 1% | **0.03%** |
+| p95 latency at a steady 1,000 requests per second | under 100 ms | **18 ms** |
+
+Flat out, p95 is about 165 ms because requests queue. Every run, including the bad ones, is in [loadtests/RESULTS.md](loadtests/RESULTS.md).
 
 ## Features
 
@@ -90,6 +108,23 @@ The easiest way to get the application running is via Docker Compose, which spin
 
 ---
 
+### 3. Using the published image
+
+Each release is published to GitHub Packages. The image holds only the API, so point it at your own PostgreSQL and Redis. It runs the database migrations when it starts.
+
+```bash
+docker run -p 8000:8000 \
+  -e DATABASE_URL="postgresql+psycopg://user:password@your-db-host:5432/link_forge" \
+  -e REDIS_URL="redis://your-redis-host:6379/0" \
+  -e JWT_SECRET="$(openssl rand -hex 32)" \
+  -e BASE_URL="http://localhost:8000" \
+  ghcr.io/inwrongplannet/link-forge:1.0.0
+```
+
+Keep the same `JWT_SECRET` between restarts, or everyone is signed out. If you leave it unset, the app uses a default key that is public in this repo.
+
+---
+
 ## Load Testing
 
 Start the Docker environment with rate limits disabled (all traffic comes from one IP) before running either load test:
@@ -172,3 +207,9 @@ When running the application via Docker Compose, all integrated components are e
 - **Grafana (Dashboards):** [http://localhost:3001](http://localhost:3001) (Default login: `admin` / `admin`)
 
 *Note: To view metrics in Grafana, add the Prometheus data source at `http://prometheus:9090` (using Docker's internal network) and create your dashboards.*
+
+---
+
+## License
+
+[MIT](LICENSE) © 2026 Abhishek Muralidharan
