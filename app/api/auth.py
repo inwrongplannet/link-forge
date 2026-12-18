@@ -4,7 +4,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth.jwt import create_access_token, create_refresh_token, decode_token
-from app.auth.password import hash_password, verify_password
+from app.auth.password import hash_password_async, verify_password_async
 from app.database.session import get_async_db
 from app.middleware.rate_limit import rate_limit
 from app.models.user import User
@@ -27,7 +27,7 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_asyn
         if existing.username == payload.username:
             raise HTTPException(status_code=409, detail="Username already registered")
         
-    user = User(username=payload.username, email=payload.email, password_hash=hash_password(payload.password))
+    user = User(username=payload.username, email=payload.email, password_hash=await hash_password_async(payload.password))
     db.add(user)
     await db.commit()
     await db.refresh(user)
@@ -38,7 +38,7 @@ async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_asyn
 async def login(payload: LoginRequest, db: AsyncSession = Depends(get_async_db)):
     result = await db.execute(select(User).where(User.email == payload.email))
     user = result.scalar_one_or_none()
-    if not user or not verify_password(payload.password, user.password_hash):
+    if not user or not await verify_password_async(payload.password, user.password_hash):
         raise HTTPException(status_code=401, detail="Invalid email or password")
         
     return TokenResponse(

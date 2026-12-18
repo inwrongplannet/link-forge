@@ -121,6 +121,14 @@ locust -f loadtests/locustfile.py --host http://localhost:8080
 
 Then open `http://localhost:8089` to configure and start the Locust run.
 
+To run headless with multiple worker processes instead:
+
+```bash
+locust -f loadtests/locustfile.py --host http://localhost:8080 --headless --processes 4 -u 500 -r 5 -t 6m --html docs/test_results/Locust_<timestamp>.html
+```
+
+Use a slow spawn rate (about 5 users/s): every user registers and logs in, and bcrypt hashing (~18 hashes/s on the reference setup) is the sign-up bottleneck.
+
 ---
 
 ## 📡 API Overview

@@ -4,6 +4,8 @@ from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from redis.exceptions import RedisError
+
+from app.auth.password import AuthBusyError
 from sqlalchemy.exc import SQLAlchemyError
 
 
@@ -33,6 +35,16 @@ def register_exception_handlers(app: FastAPI) -> None:
             error="database_error",
             message="An internal database error occurred.",
         )
+
+    @app.exception_handler(AuthBusyError)
+    async def handle_auth_busy(_: Request, __: AuthBusyError) -> JSONResponse:
+        response = _error_response(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            error="auth_busy",
+            message="Too many sign-ins in progress, retry shortly.",
+        )
+        response.headers["Retry-After"] = "1"
+        return response
 
     @app.exception_handler(RedisError)
     async def handle_redis_error(request: Request, exc: RedisError) -> JSONResponse:

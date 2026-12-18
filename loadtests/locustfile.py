@@ -1,7 +1,12 @@
+import random
+import time
 import uuid
-from locust import HttpUser, task, between
 
-class LinkForgeUser(HttpUser):
+from locust import FastHttpUser, between, task
+
+MAX_ATTEMPTS = 10  # a user that cannot sign in stops generating authenticated traffic
+
+class LinkForgeUser(FastHttpUser):
     wait_time = between(0.1, 0.5)
     
     def on_start(self):
@@ -13,25 +18,38 @@ class LinkForgeUser(HttpUser):
         email = f"{username}@example.com"
         password = "password123"
         
-        # Register
-        self.client.post("/api/v1/auth/register", json={
-            "username": username,
-            "email": email,
-            "password": password
-        })
-        
-        # Login
-        login_res = self.client.post("/api/v1/auth/login", json={
-            "email": email,
-            "password": password
-        })
-        
-        if login_res.status_code == 200:
-            token = login_res.json()["access_token"]
-            self.client.headers.update({"Authorization": f"Bearer {token}"})
-            
+        self.has_token = False
+        self.auth_headers = {}
+
+        # Register (retry on overload; 409 means an earlier attempt actually succeeded)
+        for _ in range(MAX_ATTEMPTS):
+            res = self.client.post("/api/v1/auth/register", json={
+                "username": username,
+                "email": email,
+                "password": password
+            })
+            if res.status_code in (201, 409):
+                break
+            time.sleep(random.uniform(1, 3))
+
+        # Login (retry on overload)
+        for _ in range(MAX_ATTEMPTS):
+            login_res = self.client.post("/api/v1/auth/login", json={
+                "email": email,
+                "password": password
+            })
+            if login_res.status_code == 200:
+                token = login_res.json()["access_token"]
+                self.auth_headers = {"Authorization": f"Bearer {token}"}
+                self.has_token = True
+                break
+            time.sleep(random.uniform(1, 3))
+
+        if not self.has_token:
+            return
+
         # Create initial URL
-        response = self.client.post("/api/v1/urls", json={"original_url": "https://example.com"})
+        response = self.client.post("/api/v1/urls", json={"original_url": "https://example.com"}, headers=self.auth_headers)
         if response.status_code == 201:
             self.short_codes.append(response.json()["short_code"])
 
@@ -43,6 +61,8 @@ class LinkForgeUser(HttpUser):
 
     @task(1)
     def create_url(self):
-        response = self.client.post("/api/v1/urls", json={"original_url": "https://example.com/page"})
+        if not self.has_token:
+            return
+        response = self.client.post("/api/v1/urls", json={"original_url": "https://example.com/page"}, headers=self.auth_headers)
         if response.status_code == 201:
             self.short_codes.append(response.json()["short_code"])

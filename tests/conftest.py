@@ -5,7 +5,13 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.main import app
+# Tests use Redis db 15 so they never share keys with a running dev stack: its flush worker
+# drains clicks:count:* from db 0 every 10s, which made click-buffer assertions flaky.
+from app.database.config import settings as _settings
+
+_settings.redis_url = _settings.redis_url.rsplit("/", 1)[0] + "/15"
+
+from app.main import app  # noqa: E402
 from app.database.session import Base, get_db, get_async_db, async_engine, AsyncSessionLocal
 from app.database.config import DATABASE_URL
 import app.cache.redis_client as redis_module
