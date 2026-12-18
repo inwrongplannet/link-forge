@@ -1,22 +1,53 @@
 # Link Forge
 
-A fast URL shortener API built with FastAPI, Redis and PostgreSQL.
+<p align="center">
+  <b>Link Forge</b> is a URL shortener API, load-tested until it broke and fixed until it didn't.<br>
+  <a href="https://link-forge-g8fq.netlify.app">How it was built</a> ·
+  <a href="docs/README.md">Docs</a> ·
+  <a href="docs/architecture.md">Architecture</a> ·
+  <a href="docs/routes.md">API reference</a> ·
+  <a href="loadtests/RESULTS.md">Benchmarks</a>
+</p>
 
-[![CI](https://github.com/inwrongplannet/link-forge/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/inwrongplannet/link-forge/actions/workflows/ci.yml)
-[![Release](https://img.shields.io/github/v/release/inwrongplannet/link-forge)](https://github.com/inwrongplannet/link-forge/releases)
-[![Python 3.12](https://img.shields.io/badge/python-3.12-blue.svg)](requirements.txt)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+<p align="center">
+  <a href="https://github.com/inwrongplannet/link-forge/actions/workflows/ci.yml"><img alt="CI status" src="https://github.com/inwrongplannet/link-forge/actions/workflows/ci.yml/badge.svg?branch=main"></a>
+  <img alt="Python 3.12" src="https://img.shields.io/badge/python-3.12-C2571F">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-async-C2571F">
+  <img alt="Redis 7" src="https://img.shields.io/badge/Redis-7-C2571F">
+  <img alt="PostgreSQL 15" src="https://img.shields.io/badge/PostgreSQL-15-C2571F">
+  <img alt="1,646 redirects a second" src="https://img.shields.io/badge/redirects-1%2C646%20a%20second-2E7D4F">
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-16181F"></a>
+</p>
 
-[Documentation](docs/README.md) · [API reference](docs/routes.md) · [Benchmarks](loadtests/RESULTS.md) · [How it was built](https://link-forge-g8fq.netlify.app)
+<p align="center">
+  <a href="https://link-forge-g8fq.netlify.app"><img src="docs/screenshots/landing.png" alt="Link Forge landing page: It worked. Then 500 users showed up." width="900"></a>
+</p>
 
-## Features
+**The problem.** It worked with one user. Under load, three things held everyone up:
 
-- **Short links** with random codes or your own alias, optional expiry, and an on/off switch
-- **Click analytics** by day, browser, device and referrer
-- **Fast redirects**: a cached link takes one Redis call and never touches PostgreSQL
-- **Accounts** with JWT access and refresh tokens
-- **Rate limits** shared by all workers, per account or per IP
-- **Monitoring** with Prometheus metrics, JSON logs and health checks
+| | What went wrong | What it cost | The fix |
+|---|---|---|---|
+| 1 | **Every click waited for one database row.** Each redirect updated the same counter. | 50 requests a second, and 9.3 seconds for a typical redirect | Count clicks in Redis and save them in batches |
+| 2 | **One sign-in stalled everyone.** Password hashing blocked the whole worker for over half a second. | 17–21% errors in mixed traffic | Hash on separate threads, and turn extra sign-ins away early |
+| 3 | **Saving clicks froze the app.** A background job ran in the same place as the redirects. | Some redirects took over 10 seconds | Run the job in its own thread |
+
+**Where it is now.** All three performance goals are met on redirects, with the rate limiter on:
+
+| Redirects | Goal | Result |
+|---|---|---|
+| Requests per second, 500 users flat out | 1,000 | **1,646** |
+| Errors, 500 users flat out | under 1% | **0.03%** |
+| p95 latency at a steady 1,000 requests a second | under 100 ms | **18 ms** |
+
+| The first load test | The first fix |
+|---|---|
+| ![First load test with 500 users: 98.47% of requests failed, with five weak links listed](docs/screenshots/break.png) | ![Fix 1: a database update on every click replaced by two Redis commands](docs/screenshots/row-lock.png) |
+| **Fourteen benchmark runs, 50 to 1,646 a second** | **One click, end to end** |
+| ![Table of 14 benchmark runs, from 9.31 seconds down to 0.06 seconds per typical redirect](docs/screenshots/benchmarks.png) | ![Architecture diagram: visitor, queue, fast path, Redis, flush worker and Postgres](docs/screenshots/architecture.png) |
+| **The slowest redirects, explained** | **Every goal, with its limits** |
+| ![Fix 12: the slowest 5% at 1,000 requests a second went from 59 to 18 milliseconds](docs/screenshots/flush.png) | ![Three gauges showing the requests per second, latency and error goals as met](docs/screenshots/goals.png) |
+
+<sub>Screens are from the <a href="https://link-forge-g8fq.netlify.app">landing page</a>. Measured with k6 on one 12-core machine that also ran the load test. Flat out, requests queue and p95 rises to about 165 ms. Every run is in <a href="loadtests/RESULTS.md">loadtests/RESULTS.md</a>.</sub>
 
 ## Quick start
 
@@ -52,6 +83,43 @@ Open <http://localhost:8080/hello> and you'll be redirected.
 
 To run it without Docker, or from the published image, see [Deployment](docs/deployment.md).
 
+## Features
+
+- **Short links.** Random codes or your own alias, with an optional expiry and an on/off switch.
+- **Click analytics.** Clicks by day, browser, device and referrer.
+- **Accounts.** JWT access and refresh tokens. People can only change their own links.
+- **Rate limits.** Shared by all workers: per account for the API, per IP for redirects and sign-ins.
+- **Monitoring.** Prometheus metrics, JSON logs and health checks.
+
+## Architecture
+
+```mermaid
+flowchart LR
+  V([Visitor])
+  subgraph APP["app/ (FastAPI, 6 workers)"]
+    Q[Request queue<br/>40 per worker]
+    F[Fast path<br/>cached links]
+    A[FastAPI routes<br/>everything else]
+    W[Flush worker<br/>own thread]
+  end
+  R[(Redis<br/>links, clicks, limits)]
+  P[(PostgreSQL<br/>users, links, clicks)]
+  V --> Q --> F
+  F -- one call --> R
+  F -. not cached .-> A
+  A --> P
+  R -- every 10 s --> W
+  W -- one batch --> P
+```
+
+- **One Redis call per redirect.** For a cached link, a single script checks the rate limit, finds the link and counts the click. PostgreSQL isn't touched.
+- **Queue, don't drop.** Each worker handles 40 requests at once. The rest wait up to 5 seconds before getting a `503`.
+- **Clicks are saved in batches.** Every 10 seconds a background worker moves them from Redis to PostgreSQL.
+- **Unknown links are remembered.** A `404` is cached for 60 seconds, so made-up codes don't keep hitting the database.
+- **Sign-in rushes can't starve redirects.** Password hashing has its own threads and a short queue.
+
+Full details: [docs/architecture.md](docs/architecture.md). Endpoints: [docs/routes.md](docs/routes.md). Every module: [docs/components.md](docs/components.md).
+
 ## Documentation
 
 | I want to… | Read |
@@ -66,32 +134,6 @@ To run it without Docker, or from the published image, see [Deployment](docs/dep
 | Set up metrics, logs and health checks | [Observability](docs/observability.md) |
 | Fix an error | [Troubleshooting](docs/troubleshooting.md) |
 
-## How it works
-
-```mermaid
-flowchart LR
-    V([Visitor]) -->|GET /code| Q[Request queue]
-    Q --> F[Fast path]
-    F <-->|limit, look up, count| R[(Redis)]
-    F -->|302| V
-    F -.->|not cached| A[FastAPI route]
-    A -.-> P[(PostgreSQL)]
-    R -->|every 10 s| W[Flush worker]
-    W -->|one batch| P
-```
-
-Clicks are counted in Redis and saved to PostgreSQL in batches, so nobody waits for a database write. [Architecture](docs/architecture.md) covers the details.
-
-## Performance
-
-| Redirects | Goal | Result |
-| :--- | :--- | :--- |
-| Requests per second, 500 users flat out | 1,000 | **1,646** |
-| Errors, 500 users flat out | under 1% | **0.03%** |
-| p95 latency at a steady 1,000 requests per second | under 100 ms | **18 ms** |
-
-Measured with k6 on one 12-core machine that also ran the load test, with the rate limiter on. Flat out, requests queue and p95 rises to about 165 ms. Every run is in [loadtests/RESULTS.md](loadtests/RESULTS.md).
-
 ## Contributing
 
 Issues and pull requests are welcome. Please [run the tests](docs/testing.md#running-tests) before opening one. CI runs them on every pull request.
@@ -99,3 +141,6 @@ Issues and pull requests are welcome. Please [run the tests](docs/testing.md#run
 ## License
 
 [MIT](LICENSE) © 2026 Abhishek Muralidharan
+
+---
+New to this repo? Start with the [documentation index](docs/README.md), or [read the story](https://link-forge-g8fq.netlify.app) of how it was built, broken and fixed.
