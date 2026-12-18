@@ -47,6 +47,9 @@ It serves as evidence of meeting our performance goals (1000 RPS, p95 < 100ms, <
 | 34 | 2026-12-18-22h51 | k6 | 500 | 2 minutes | 93,755 | 621 | 781.2 | 5.17 | 245ms | 605ms | — | 30.30s | 0.66% | — |
 | 35 | 2026-12-18-22h54 | k6 | 500 | 2 minutes | 91,943 | 545 | 765.7 | 4.54 | 307ms | 562ms | — | 21.06s | 0.59% | — |
 | 36 | 2026-12-18-22h56 | k6 | 500 | 2 minutes | 93,211 | 624 | 776.7 | 5.20 | 270ms | 594ms | — | 10.92s | 0.67% | — |
+| 37 | 2026-12-18-23h14 | k6 | 500 | 2 minutes | 90,966 | 313 | 757.6 | 2.61 | 289ms | 685ms | — | 21.55s | 0.34% | — |
+| 38 | 2026-12-18-23h16 | k6 | 500 | 2 minutes | 108,018 | 572 | 899.8 | 4.77 | 208ms | 578ms | — | 11.56s | 0.53% | — |
+| 39 | 2026-12-18-23h18 | k6 | 500 | 2 minutes | 97,685 | 420 | 813.3 | 3.50 | 274ms | 577ms | — | 20.85s | 0.43% | — |
 
 ---
 
@@ -84,6 +87,9 @@ All runs used 500 Virtual Users, 30s duration, no rate limiting.
 | **Run 34** | **781** | **245ms** | **605ms** | **—** | **0.66%** | **Step 3b: lightweight metrics middleware. All 503.** |
 | **Run 35** | **766** | **307ms** | **562ms** | **—** | **0.59%** | **Step 3b: lightweight metrics middleware. All 503.** |
 | **Run 36** | **777** | **270ms** | **594ms** | **—** | **0.67%** | **Step 3b: lightweight metrics middleware. All 503.** |
+| **Run 37** | **758** | **289ms** | **685ms** | **—** | **0.34%** | **Step 3c-i: no DB session dependency on redirect. All 503.** |
+| **Run 38** | **900** | **208ms** | **578ms** | **—** | **0.53%** | **Step 3c-i: no DB session dependency on redirect. All 503.** |
+| **Run 39** | **813** | **274ms** | **577ms** | **—** | **0.43%** | **Step 3c-i: no DB session dependency on redirect. All 503.** |
 
 ### Run 14: 2026-08-30-10h21 (500 Users) — Post RC-1 Fix
 
@@ -993,3 +999,4 @@ The `ConcurrencyLimiterMiddleware` semaphore queues excess requests (beyond 40 c
 | 2026-12-18 | **Step 3a-i: silence uvicorn access log.** With the Alembic logging fix, per-request JSON access lines were being written to stdout (~600 lines/s). `--no-access-log` alone did nothing because `configure_logging()` re-attaches a handler to `uvicorn.access`; the logger level is now WARNING. Runs 29–30: 534 and 559 RPS, p95 0.90–0.95s, i.e. no measurable change within run-to-run noise (±10%), so Runs 27–28's 594–597 RPS vs these is noise. Kept because it removes log flooding. | `app/utils/logging.py`, `Dockerfile`, `docker-compose.yml` | Neutral on throughput, cleaner logs. |
 | 2026-12-18 | **Step 3a-ii: uvloop + httptools.** The image had plain `uvicorn` with neither installed, so it used asyncio and h11. Adding both (uvicorn picks them up automatically) gave Runs 31–33: 707, 767, 723 RPS, p50 ~300ms, p95 0.58–0.62s, errors 0.63–0.81% (all 503). That is +25–30% RPS and about −35% p95 vs Runs 29–30, and 1.6–1.75× the Run 20 baseline of 439 RPS. | `requirements.txt` | Clear win. Still short of 1000 RPS and p95 < 100ms. |
 | 2026-12-18 | **Step 3b: replace prometheus-fastapi-instrumentator with a pure ASGI metrics middleware** (`app/middleware/metrics.py`). Same metric names/labels as documented (`http_requests_total{method,handler,status}`, `http_request_duration_seconds{handler,method}`, `http_requests_in_progress`); the handler label comes from `scope["route"]` so no route matching per request. Dropped request/response size histograms. Runs 34–36: 781, 766, 777 RPS (mean 775 vs 732 for Runs 31–33, +6%), p95 0.56–0.61s, errors 0.59–0.67% (all 503). Small but consistent gain. | `app/middleware/metrics.py`, `app/main.py`, `requirements.txt`, `tests/unit/test_metrics_middleware.py` | Cumulative since baseline (Run 20: 439 RPS, p95 1.35s): +77% RPS, p95 −57%. |
+| 2026-12-18 | **Step 3c-i: re-profile + drop the per-request DB session on redirects.** cProfile of one worker on the Run 34–36 build: FastAPI `solve_dependencies` ≈1.1ms/request and ~3,000 greenlet switches (from creating/closing an `AsyncSession` per request via `Depends(get_async_db)`, even though cache hits never query Postgres); uvicorn `send`/socket writes and the Redis `EVALSHA` call are the next largest items. The redirect now opens its session with `async with AsyncSessionLocal()` only on a cache miss. Runs 37–39: 758, 900, 813 RPS (mean 824 vs 775 for Runs 34–36, +6%), p50 208–289ms, p95 0.58–0.69s, errors 0.34–0.53% (all 503). | `app/api/redirect.py` | Cumulative since Run 20: 439 → ~824 RPS (+88%), p95 1.35s → ~0.6s. Next: raw-ASGI fast path for cache hits (skip FastAPI routing/dependencies), then worker count / concurrency tuning. |
