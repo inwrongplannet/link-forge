@@ -8,7 +8,7 @@ services:
     environment:
       - DATABASE_URL=postgresql+psycopg://link_forge_user:password123@db:5432/link_forge
       - REDIS_URL=redis://redis:6379/0
-      - JWT_SECRET=super_secret_key_change_in_production
+      - JWT_SECRET=${JWT_SECRET:-super_secret_key_change_in_production}
       # Rate limits per minute; set to 0 to disable (e.g. RATE_LIMIT_REDIRECT_PER_MINUTE=0 for load tests)
       - RATE_LIMIT_AUTH_PER_MINUTE=${RATE_LIMIT_AUTH_PER_MINUTE:-20}
       - RATE_LIMIT_API_PER_MINUTE=${RATE_LIMIT_API_PER_MINUTE:-120}
