@@ -110,6 +110,16 @@ k6 run -e SHORT_CODE="$SHORT_CODE" loadtests/redirect_test.js
 
 The k6 script sends requests to `http://localhost:8080/<short_code>` and requires `SHORT_CODE` to be set.
 
+### k6 Fixed-Rate (open-model) Test
+
+`redirect_test.js` loops 500 VUs as fast as responses allow, so it measures saturation throughput and its latency is queueing delay. To check latency *at* a target load, use the fixed-arrival-rate test:
+
+```bash
+RATE=1000 loadtests/run_k6_rate.sh   # prints p50/p90/p95/max at 1000 requests/second for 1 minute
+```
+
+Reports are kept under `docs/test_results/`.
+
 ### Locust Test
 
 Install Locust and run the test against the Docker API:
