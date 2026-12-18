@@ -69,6 +69,30 @@ It serves as evidence of meeting our performance goals (1000 RPS, p95 < 100ms, <
 | 56 | 2026-12-19-00h37 | Locust (invalid) | 500 | 5 minutes | 8,066 | 7,494 | 107.1 | 99.9 | 430ms | 4.7s | 6.8s | 8.6s | 92.91% | — |
 | 57 | 2026-12-19-00h43 | Locust | 500 | 5 minutes | 127,348 | 5,875 | 424.3 | 19.6 | 57ms | 1.0s | 8.3s | 25.7s | 4.61% | — |
 | 58 | 2026-12-19-00h48 | Locust | 500 | 6 minutes | 157,495 | 1,417 | 437.3 | 3.9 | 350ms | 1.6s | 11.0s | 28.5s | 0.90% | — |
+| 59 | 2026-12-19-01h25 | k6 | 500 | 2 minutes | 160,117 | 216 | 1334.1 | 1.80 | 102ms | 251ms | — | 12.23s | 0.13% | — |
+| 60 | 2026-12-19-01h27 | k6 | 500 | 2 minutes | 160,077 | 200 | 1333.3 | 1.67 | 122ms | 238ms | — | 18.18s | 0.12% | — |
+| 61 | 2026-12-19-01h29 | k6 | 500 | 2 minutes | 199,397 | 0 | 1661.3 | 0.00 | 66ms | 165ms | — | 21.01s | 0.00% | — |
+| 62 | 2026-12-19-01h31 | k6 | 500 | 2 minutes | 163,546 | 80 | 1362.6 | 0.67 | 88ms | 295ms | — | 22.58s | 0.05% | — |
+| 63 | 2026-12-19-01h34 | k6 | 500 | 2 minutes | 149,332 | 53 | 1244.4 | 0.44 | 94ms | 295ms | — | 27.96s | 0.04% | — |
+| 64 | 2026-12-19-01h36 | k6 | 500 | 2 minutes | 124,806 | 22 | 1039.8 | 0.18 | 122ms | 379ms | — | 50.95s | 0.02% | — |
+| 65 | 2026-12-19-01h38 | k6 | 500 | 2 minutes | 122,078 | 445 | 1016.8 | 3.71 | 167ms | 347ms | — | 11.69s | 0.36% | — |
+| 66 | 2026-12-19-01h40 | k6 | 500 | 2 minutes | 114,942 | 438 | 957.3 | 3.65 | 180ms | 393ms | — | 11.47s | 0.38% | — |
+| 67 | 2026-12-19-01h43 | k6 | 500 | 2 minutes | 131,813 | 0 | 1098.1 | 0.00 | 155ms | 423ms | — | 16.01s | 0.00% | — |
+| 68 | 2026-12-19-01h45 | k6 | 500 | 2 minutes | 121,445 | 20 | 1012.0 | 0.17 | 172ms | 472ms | — | 20.95s | 0.02% | — |
+| 69 | 2026-12-19-01h47 | k6 | 500 | 2 minutes | 137,245 | 207 | 1142.5 | 1.73 | 142ms | 294ms | — | 21.06s | 0.15% | — |
+| 70 | 2026-12-19-01h49 | k6 | 500 | 2 minutes | 145,633 | 472 | 1212.7 | 3.93 | 142ms | 279ms | — | 11.31s | 0.32% | — |
+| 71 | 2026-12-19-01h52 | k6 | 500 | 2 minutes | 179,719 | 13 | 1497.1 | 0.11 | 82ms | 212ms | — | 20.97s | 0.01% | — |
+| 72 | 2026-12-19-01h54 | k6 | 500 | 2 minutes | 190,410 | 0 | 1586.3 | 0.00 | 74ms | 187ms | — | 12.94s | 0.00% | — |
+| 73 | 2026-12-19-01h56 | k6 | 500 | 2 minutes | 151,875 | 120 | 1265.4 | 1.00 | 130ms | 250ms | — | 20.92s | 0.08% | — |
+| 74 | 2026-12-19-01h58 | k6 | 500 | 2 minutes | 163,118 | 232 | 1358.7 | 1.93 | 117ms | 234ms | — | 14.22s | 0.14% | — |
+| 75 | 2026-12-19-02h01 | k6 | 500 | 2 minutes | 185,331 | 9 | 1543.5 | 0.07 | 74ms | 183ms | — | 21.82s | 0.00% | — |
+| 76 | 2026-12-19-02h03 | k6 | 500 | 2 minutes | 189,411 | 15 | 1577.7 | 0.12 | 73ms | 180ms | — | 15.32s | 0.01% | — |
+| 77 | 2026-12-19-02h05 | k6 | 500 | 2 minutes | 156,864 | 122 | 1307.0 | 1.02 | 123ms | 235ms | — | 20.95s | 0.08% | — |
+| 78 | 2026-12-19-02h07 | k6 | 500 | 2 minutes | 152,177 | 184 | 1267.6 | 1.53 | 121ms | 273ms | — | 21.20s | 0.12% | — |
+| 79 | 2026-12-19-02h11 | k6 | 500 | 2 minutes | 197,648 | 11 | 1646.1 | 0.09 | 66ms | 162ms | — | 13.47s | 0.01% | — |
+| 80 | 2026-12-19-02h13 | k6 | 500 | 2 minutes | 193,048 | 0 | 1608.1 | 0.00 | 66ms | 164ms | — | 23.23s | 0.00% | — |
+| 81 | 2026-12-19-02h15 | k6 | 500 | 2 minutes | 197,618 | 61 | 1645.9 | 0.51 | 62ms | 169ms | — | 15.58s | 0.03% | — |
+| 82 | 2026-12-19-02h17 | Locust | 500 | 6 minutes | 173,855 | 1,223 | 482.7 | 3.40 | 140ms | 1.7s | 11.0s | 28.1s | 0.70% | — |
 
 ---
 
@@ -118,6 +142,29 @@ All runs used 500 Virtual Users, 30s duration, no rate limiting.
 | **Run 48** | **1327** | **108ms** | **228ms** | **—** | **0.09%** | **Step 4: rate-limit counter folded into the single Lua call, limiter enabled (never triggers). All failures are 503.** |
 | **Run 49** | **1319** | **122ms** | **225ms** | **—** | **0.09%** | **Step 4: rate-limit counter folded into the single Lua call, limiter enabled (never triggers). All failures are 503.** |
 | **Run 50** | **1352** | **107ms** | **218ms** | **—** | **0.15%** | **Same build, limiter disabled (A/B control). All failures are 503.** |
+| **Run 59** | **1334** | **102ms** | **251ms** | **—** | **0.13%** | **Sweep 1: 4 workers, limit 40, timeout 5s (baseline). All failures are 503.** |
+| **Run 60** | **1333** | **122ms** | **238ms** | **—** | **0.12%** | **Sweep 1: 4 workers, limit 40, timeout 5s (baseline). All failures are 503.** |
+| **Run 61** | **1661** | **66ms** | **165ms** | **—** | **0.00%** | **Sweep 1: 6 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 62** | **1363** | **88ms** | **295ms** | **—** | **0.05%** | **Sweep 1: 6 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 63** | **1244** | **94ms** | **295ms** | **—** | **0.04%** | **Sweep 1: 8 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 64** | **1040** | **122ms** | **379ms** | **—** | **0.02%** | **Sweep 1: 8 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 65** | **1017** | **167ms** | **347ms** | **—** | **0.36%** | **Sweep 1: 4 workers, limit 20, timeout 5s. All failures are 503.** |
+| **Run 66** | **957** | **180ms** | **393ms** | **—** | **0.38%** | **Sweep 1: 4 workers, limit 20, timeout 5s. All failures are 503.** |
+| **Run 67** | **1098** | **155ms** | **423ms** | **—** | **0.00%** | **Sweep 1: 4 workers, limit 100, timeout 5s. All failures are 503.** |
+| **Run 68** | **1012** | **172ms** | **472ms** | **—** | **0.02%** | **Sweep 1: 4 workers, limit 100, timeout 5s. All failures are 503.** |
+| **Run 69** | **1143** | **142ms** | **294ms** | **—** | **0.15%** | **Sweep 1: 4 workers, limit 40, timeout 1s. All failures are 503.** |
+| **Run 70** | **1213** | **142ms** | **279ms** | **—** | **0.32%** | **Sweep 1: 4 workers, limit 40, timeout 1s. All failures are 503.** |
+| **Run 71** | **1497** | **82ms** | **212ms** | **—** | **0.01%** | **Sweep 2 (interleaved A/B): 6 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 72** | **1586** | **74ms** | **187ms** | **—** | **0.00%** | **Sweep 2 (interleaved A/B): 6 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 73** | **1265** | **130ms** | **250ms** | **—** | **0.08%** | **Sweep 2 (interleaved A/B): 4 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 74** | **1359** | **117ms** | **234ms** | **—** | **0.14%** | **Sweep 2 (interleaved A/B): 4 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 75** | **1543** | **74ms** | **183ms** | **—** | **0.00%** | **Sweep 2 (interleaved A/B): 6 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 76** | **1578** | **73ms** | **180ms** | **—** | **0.01%** | **Sweep 2 (interleaved A/B): 6 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 77** | **1307** | **123ms** | **235ms** | **—** | **0.08%** | **Sweep 2 (interleaved A/B): 4 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 78** | **1268** | **121ms** | **273ms** | **—** | **0.12%** | **Sweep 2 (interleaved A/B): 4 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 79** | **1646** | **66ms** | **162ms** | **—** | **0.01%** | **Final default: 6 workers + user-agent cache + Postgres max_connections 300. All failures are 503.** |
+| **Run 80** | **1608** | **66ms** | **164ms** | **—** | **0.00%** | **Final default: 6 workers + user-agent cache + Postgres max_connections 300. All failures are 503.** |
+| **Run 81** | **1646** | **62ms** | **169ms** | **—** | **0.03%** | **Final default: 6 workers + user-agent cache + Postgres max_connections 300. All failures are 503.** |
 
 ### Run 14: 2026-08-30-10h21 (500 Users) — Post RC-1 Fix
 
@@ -1099,3 +1146,4 @@ The `ConcurrencyLimiterMiddleware` semaphore queues excess requests (beyond 40 c
 | 2026-12-18 | **Locust re-baseline on main @ 1fc0e7e (raw-ASGI fast path).** Runs 45–46: 500 users, 4 min each, mixed 9:1 workload, rate limits off. 118 and 161 RPS, p95 11.0s / 8.3s, errors 20.80% / 17.26%. | — | Worse than Run 10 (266 RPS, 0.21% errors, p95 2.1s): the 4-minute runs are dominated by a registration storm (register avg 65–73s, bcrypt CPU-bound), whose 503s leave users without tokens and cause ~5.3k 401s on `POST /api/v1/urls`. Redirect errors alone were 1.7–2.0%. The fast path's gains are not visible under this workload; registration/login capacity (or ramping users) must be addressed first. |
 | 2026-12-19 | **Step 4: fold the redirect rate-limit counter into the single Lua lookup call.** The counter (INCR/EXPIRE/TTL) now runs inside the same Lua script as the cache lookup and click buffering, so a rate-limited redirect is still one Redis round trip, and a request rejected by the limiter does not buffer a click. Runs 47–49 (limiter on): 1481, 1327, 1319 RPS (mean 1376), p95 217–228ms, errors 0.02–0.09%. Run 50 (limiter off, same build, A/B control): 1352 RPS, p95 218ms. So the limiter is now effectively free (the previous two-round-trip limiter cost ~20%: Runs 43–44 at 1012/956 RPS). Note the whole machine was quieter than during Runs 40–42, so absolute numbers are not comparable with those runs; compare Runs 47–49 with Run 50. | `app/cache/click_buffer.py`, `app/middleware/redirect_fast_path.py`, `app/middleware/rate_limit.py`, `app/api/redirect.py`, `tests/integration/test_redirect_fast_path.py` | Default production configuration (limiter on) now meets the 1000 RPS target with margin. p95 is ~220ms against the 100ms target. Locust mixed workload (Runs 45–46) is the open problem: bcrypt hashing blocks the event loop in register/login. |
 | 2026-12-19 | **Locust mixed workload: bcrypt off the event loop, load shedding, Postgres connections, and a faster load client.** Findings from Runs 51-58: (a) `bcrypt` (~577ms/hash in the Docker VM) ran synchronously inside `async def` register/login, blocking the whole worker; it now runs on a per-worker thread pool (`BCRYPT_WORKERS=3`) and the request is rejected with 503 + `Retry-After: 1` when 12 hashes are already queued (`BCRYPT_MAX_PENDING`), so a sign-up storm cannot starve redirects. (b) 500s in Runs 51-52 were Postgres `too many clients`: 4 workers x (pool 20 + overflow 20) exceeds `max_connections=160`; raised to 250. (c) The Locust client was itself the bottleneck (~280 RPS with `HttpUser` in one process): `locustfile.py` now uses `FastHttpUser`, retries sign-in a bounded number of times and stops authenticated traffic for users who cannot sign in; run with `--processes 4`. (d) Tests now use Redis db 15 so the dev stack's flush worker cannot drain test click counters. Result: Locust mixed workload went from 118-161 RPS with 17-21% errors (Runs 45-46) to 437 RPS with 0.90% errors (Run 58); Locust-measured redirect p50 is 49-320ms. | `app/auth/password.py`, `app/api/auth.py`, `app/middleware/error_handlers.py`, `app/database/config.py`, `docker-compose.yml`, `loadtests/locustfile.py`, `tests/conftest.py`, `tests/unit/test_password_offload.py` | Mixed workload now within the 1% error budget; p95 1.6s is far from 100ms because sign-ups (~18 hashes/s capacity) and 503 backpressure dominate the tail. Raising capacity means more CPU for hashing or a cheaper (but weaker) bcrypt cost, a product decision. |
+| 2026-12-19 | **p95 tuning sweep: workers, concurrency limit, queue timeout (Runs 59–78) + user-agent cache.** Sweep 1 (2 runs per config, limiter on): 4 workers/limit 40/5s (current) 1334, 1333 RPS p95 238–251ms; 6 workers 1661, 1363 (p95 165, 295); 8 workers 1244, 1040 (p95 295–379ms, worse: CPU oversubscribed with k6 on the same 12 cores); limit 20: 1017, 957 (worse, more 503s); limit 100: 1098, 1012 (worse, p95 423–472ms: more in-flight work, longer latency); queue timeout 1s: 1143, 1213 (worse). 6 workers was noisy, so Sweep 2 interleaved 6/4/6/4: 6 workers 1497, 1586, 1544, 1578 RPS (p95 180–212ms, 0–15 failures) vs 4 workers 1265, 1359, 1307, 1268 (p95 234–273ms, 120–232 failures). Decision: default to 6 workers; keep limit 40 and timeout 5s. 6 workers × (pool 20 + overflow 20) can reach 240 connections, so Postgres `max_connections` is raised 250 → 300. Also memoized `extract_browser_and_device` (`lru_cache`; invisible to k6 which sends one user agent, but real traffic repeats a few hundred user agents). Final Runs 79–81: 1646, 1608, 1646 RPS, p50 62–66ms, p95 162–169ms, errors 0–0.03%. Locust Run 82 (500 users, 5 users/s, FastHttpUser, 4 procs): 483 RPS, 0.70% errors, redirect p50 130ms. | `docker-compose.yml`, `Dockerfile`, `app/analytics/parser.py` | Redirect RPS now ~1620 (3.7x the Run 20 baseline of 439) and p95 ~165ms vs the 100ms target; rate limiting on. `WEB_WORKERS`, `MAX_CONCURRENT_REQUESTS`, `CONCURRENCY_TIMEOUT` are env-tunable. Next for the last 65ms of p95: profile again under the 6-worker config; k6 itself shares the 12 cores, so a separate load-generator host would give cleaner tail numbers. |
