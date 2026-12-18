@@ -64,3 +64,20 @@ def test_redirect_rate_limit_applies_once_on_fast_and_slow_path(client, rds, mon
     assert res.status_code == 429 and int(res.headers["retry-after"]) > 0
     for k in rds.scan_iter("rl:redirect:*"):
         rds.delete(k)
+
+
+def test_rate_limited_redirects_do_not_buffer_clicks(client, rds, monkeypatch):
+    """The limiter runs inside the same Lua call: a rejected request must not count as a click."""
+    code, _, _ = _make_link(client)
+    for k in rds.scan_iter("rl:redirect:*"):
+        rds.delete(k)
+    rds.delete(f"clicks:count:{code}", f"clicks:events:{code}")
+    rl.enabled = True
+    monkeypatch.setattr(settings, "rate_limit_redirect_per_minute", 3)
+    statuses = [client.get(f"/{code}", follow_redirects=False).status_code for _ in range(6)]
+    assert statuses == [302, 302, 302, 429, 429, 429]
+    assert rds.get(f"clicks:count:{code}") == "3"
+    assert rds.llen(f"clicks:events:{code}") == 3
+    for k in rds.scan_iter("rl:redirect:*"):
+        rds.delete(k)
+    rds.delete(f"clicks:count:{code}", f"clicks:events:{code}")
