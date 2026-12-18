@@ -243,17 +243,17 @@ code.chip {
   .welded.waiting :is(.top-half, .low-half) { opacity: 1; transform: translateY(var(--apart)); }
   .welded.waiting :is(.body, .weld) { opacity: 0; }
 
-  .held.play .body { animation: pull .6s linear; }
+  .held.play .body { animation: pull .3s linear; }
 
-  .broken.play .body { animation: pull .6s linear, vanish .6s step-end; }
-  .broken.play :is(.top-half, .low-half) { animation: snap .6s .6s ease-out backwards; }
-  .broken.play .crack { animation: appear .12s .85s backwards; }
+  .broken.play .body { animation: pull .25s linear, vanish .25s step-end; }
+  .broken.play :is(.top-half, .low-half) { animation: snap .28s .25s ease-out backwards; }
+  .broken.play .crack { animation: appear .08s .36s backwards; }
 
-  .welded.play :is(.top-half, .low-half) { animation: close .4s cubic-bezier(.5, 0, .9, .5); }
-  .welded.play .body { animation: appear .12s .36s backwards; }
-  .welded.play .weld { animation: appear .08s .42s backwards; }
-  .welded.play .flare { animation: flare 1.1s .4s ease-out; }
-  .welded.play .sparks { animation: sparks .55s .42s ease-out; }
+  .welded.play :is(.top-half, .low-half) { animation: close .2s cubic-bezier(.5, 0, .9, .5); }
+  .welded.play .body { animation: appear .06s .18s backwards; }
+  .welded.play .weld { animation: appear .05s .21s backwards; }
+  .welded.play .flare { animation: flare .6s .2s ease-out; }
+  .welded.play .sparks { animation: sparks .35s .21s ease-out; }
 }
 @keyframes pull { 0%, 100% { transform: none; } 15%, 45%, 75% { transform: translateX(-1.5px); } 30%, 60%, 90% { transform: translateX(1.5px); } }
 @keyframes vanish { from { opacity: 1; } to { opacity: 0; } }
