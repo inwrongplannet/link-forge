@@ -36,3 +36,5 @@ httpx==0.27.0
 prometheus-fastapi-instrumentator
 prometheus-client
 locust
+uvloop==0.24.0
+httptools==0.9.0

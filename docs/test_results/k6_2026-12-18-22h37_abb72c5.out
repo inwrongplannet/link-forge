@@ -1,0 +1,42 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✗ 'p(95)<100' p(95)=946.39ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.51%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 67147  559.217501/s
+    checks_succeeded...: 99.48% 66798 out of 67147
+    checks_failed......: 0.51%  349 out of 67147
+
+    ✗ status is 302
+      ↳  99% — ✓ 66798 / ✗ 349
+
+    CUSTOM
+    status_503.....................: 349    2.906562/s
+
+    HTTP
+    http_req_duration..............: avg=575.98ms min=3.56ms   med=503.1ms  max=11.52s p(90)=784.06ms p(95)=946.39ms
+      { expected_response:true }...: avg=543.74ms min=3.56ms   med=501.75ms max=11.52s p(90)=776.8ms  p(95)=913.99ms
+    http_req_failed................: 0.51%  349 out of 67147
+    http_reqs......................: 67147  559.217501/s
+
+    EXECUTION
+    iteration_duration.............: avg=676.92ms min=104.54ms med=604.05ms max=11.62s p(90)=885.1ms  p(95)=1.04s   
+    iterations.....................: 67147  559.217501/s
+    vus............................: 3      min=3            max=500
+    vus_max........................: 500    min=500          max=500
+
+    NETWORK
+    data_received..................: 9.0 MB 75 kB/s
+    data_sent......................: 5.2 MB 43 kB/s
+
+
+
+time="2026-12-18T22:39:36+05:30" level=error msg="thresholds on metrics 'http_req_duration' have been crossed"

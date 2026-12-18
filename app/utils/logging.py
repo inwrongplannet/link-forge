@@ -26,3 +26,7 @@ def configure_logging():
         logger = logging.getLogger(logger_name)
         logger.handlers = [handler]
         logger.propagate = False
+
+    # Per-request access lines cost CPU on the redirect hot path (and flood stdout
+    # under load). Prometheus already records every request; keep warnings only.
+    logging.getLogger("uvicorn.access").setLevel(logging.WARNING)

@@ -19,7 +19,7 @@ services:
       redis:
         condition: service_started
     # Migrations run via Dockerfile CMD (alembic upgrade head)
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4 --no-access-log
 
   db:
     image: postgres:15

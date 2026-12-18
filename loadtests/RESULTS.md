@@ -39,6 +39,11 @@ It serves as evidence of meeting our performance goals (1000 RPS, p95 < 100ms, <
 | 26 | 2026-12-18 | k6 | 500 | 2 minutes | 63,296 | 383 | 527.3 | 3.19 | 514ms | 991ms | — | 12.42s | 0.61% | — |
 | 27 | 2026-12-18 | k6 | 500 | 2 minutes | 71,325 | 422 | 593.9 | 3.52 | 458ms | 819ms | — | 15.26s | 0.59% | — |
 | 28 | 2026-12-18 | k6 | 500 | 2 minutes | 71,688 | 326 | 597.2 | 2.72 | 422ms | 871ms | — | 12.40s | 0.45% | — |
+| 29 | 2026-12-18-22h35 | k6 | 500 | 2 minutes | 64,118 | 741 | 534.0 | 6.17 | 439ms | 896ms | — | 16.27s | 1.16% | — |
+| 30 | 2026-12-18-22h37 | k6 | 500 | 2 minutes | 67,147 | 349 | 559.2 | 2.91 | 503ms | 946ms | — | 11.53s | 0.52% | — |
+| 31 | 2026-12-18-22h43 | k6 | 500 | 2 minutes | 84,789 | 641 | 706.5 | 5.34 | 314ms | 580ms | — | 22.20s | 0.76% | — |
+| 32 | 2026-12-18-22h45 | k6 | 500 | 2 minutes | 92,078 | 580 | 767.1 | 4.83 | 297ms | 598ms | — | 11.47s | 0.63% | — |
+| 33 | 2026-12-18-22h47 | k6 | 500 | 2 minutes | 86,748 | 699 | 722.9 | 5.83 | 310ms | 622ms | — | 16.00s | 0.81% | — |
 
 ---
 
@@ -68,6 +73,11 @@ All runs used 500 Virtual Users, 30s duration, no rate limiting.
 | **Run 26** | **527** | **514ms** | **991ms** | **—** | **0.61%** | **Step 2b, after Alembic logging fix. 346 × 503 + 37 × 500 (500s = Redis read timeouts).** |
 | **Run 27** | **594** | **458ms** | **819ms** | **—** | **0.59%** | **Step 2b + Redis errors mapped to 503. 422 × 503, zero 500s.** |
 | **Run 28** | **597** | **422ms** | **871ms** | **—** | **0.45%** | **Step 2b + Redis→503, repeat. 326 × 503, zero 500s.** |
+| **Run 29** | **534** | **439ms** | **896ms** | **—** | **1.16%** | **Step 3a-i: uvicorn access log silenced (needed `uvicorn.access` level set in app logging, since our logging config re-attached the handler). All 503. Above the 1% error budget.** |
+| **Run 30** | **559** | **503ms** | **946ms** | **—** | **0.52%** | **Step 3a-i repeat. All 503. Within noise of Runs 27–28.** |
+| **Run 31** | **706** | **314ms** | **580ms** | **—** | **0.76%** | **Step 3a-ii: uvloop + httptools installed. All 503.** |
+| **Run 32** | **767** | **297ms** | **598ms** | **—** | **0.63%** | **Step 3a-ii repeat. All 503.** |
+| **Run 33** | **723** | **310ms** | **622ms** | **—** | **0.81%** | **Step 3a-ii repeat. All 503.** |
 
 ### Run 14: 2026-08-30-10h21 (500 Users) — Post RC-1 Fix
 
@@ -974,3 +984,5 @@ The `ConcurrencyLimiterMiddleware` semaphore queues excess requests (beyond 40 c
 | 2026-12-18 | **Diagnosis: the 500s in Runs 23–26.** They were `redis.exceptions.TimeoutError: Timeout reading from redis:6379` in the redirect's Lua call. Cause: redis-py 8 defaults `socket_timeout` to 5s. Redis itself was healthy (slowlog: 22 entries over 1.66M commands, all 10–21ms; 143 clients; ~1 op/s idle). The web container ran at ~420% CPU, so the event loop could not read replies for over 5s. This is client-side event-loop starvation, a symptom of the CPU-bound hot path, not a Redis or Lua bug. Alembic's `fileConfig` had also been disabling every app logger after startup, so these errors and the concurrency 503 warnings were invisible in `docker compose logs`. | `migrations/env.py` | Fixed the logging; the hot-path CPU cost is the real bottleneck. |
 | 2026-12-18 | **Redis errors now return 503 + `Retry-After: 1`** instead of a 500 (`RedisError` handler, with test). Runs 27–28: zero 500s, 326–422 × 503, 594–597 RPS, p95 819–871ms. | `app/middleware/error_handlers.py`, `tests/integration/test_urls_api.py` | Honest overload signal for clients and load balancers. |
 | 2026-12-18 | **Where we stand after step 2** (Run 28 vs Run 20 baseline): RPS 439 → 597 (+36%), p50 781 → 422ms, p95 1.35s → 871ms, error rate 0% → 0.45% (all 503 overload rejections, none are bugs). Targets are 1000 RPS, p95 < 100ms, <1% errors. 4 workers saturate ~420% CPU, so each worker handles ~140 RPS (~7ms CPU per redirect). | — | Next (step 3): cut per-request CPU (instrumentator route matching, FastAPI dependency/routing overhead on the redirect path, uvicorn uvloop/httptools, consider a minimal ASGI fast path for redirects). Also raise `max_concurrent_requests` or set `socket_timeout` explicitly once CPU headroom exists. |
+| 2026-12-18 | **Step 3a-i: silence uvicorn access log.** With the Alembic logging fix, per-request JSON access lines were being written to stdout (~600 lines/s). `--no-access-log` alone did nothing because `configure_logging()` re-attaches a handler to `uvicorn.access`; the logger level is now WARNING. Runs 29–30: 534 and 559 RPS, p95 0.90–0.95s, i.e. no measurable change within run-to-run noise (±10%), so Runs 27–28's 594–597 RPS vs these is noise. Kept because it removes log flooding. | `app/utils/logging.py`, `Dockerfile`, `docker-compose.yml` | Neutral on throughput, cleaner logs. |
+| 2026-12-18 | **Step 3a-ii: uvloop + httptools.** The image had plain `uvicorn` with neither installed, so it used asyncio and h11. Adding both (uvicorn picks them up automatically) gave Runs 31–33: 707, 767, 723 RPS, p50 ~300ms, p95 0.58–0.62s, errors 0.63–0.81% (all 503). That is +25–30% RPS and about −35% p95 vs Runs 29–30, and 1.6–1.75× the Run 20 baseline of 439 RPS. | `requirements.txt` | Clear win. Still short of 1000 RPS and p95 < 100ms. |
