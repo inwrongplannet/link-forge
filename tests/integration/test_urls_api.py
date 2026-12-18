@@ -52,3 +52,18 @@ def test_redirect_cache_hit_buffers_click_in_one_call(client):
     assert len(events) == 2 and all(e["url_id"] for e in events)
     assert {"ip_address", "browser", "device", "referrer", "clicked_at"} <= events[1].keys()
     r.delete(f"clicks:count:{code}", f"clicks:events:{code}")
+
+
+def test_redis_failure_on_redirect_returns_503_not_500(client, monkeypatch):
+    import redis
+
+    import app.api.redirect as redirect_module
+
+    async def boom(*a, **k):
+        raise redis.exceptions.TimeoutError("Timeout reading from redis")
+
+    monkeypatch.setattr(redirect_module, "lookup_and_buffer_click_async", boom)
+    res = client.get("/anycode", follow_redirects=False)
+    assert res.status_code == 503
+    assert res.headers["Retry-After"] == "1"
+    assert res.json()["error"] == "cache_unavailable"
