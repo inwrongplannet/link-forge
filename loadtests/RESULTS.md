@@ -55,6 +55,8 @@ It serves as evidence of meeting our performance goals (1000 RPS, p95 < 100ms, <
 | 42 | 2026-12-18-23h32 | k6 | 500 | 2 minutes | 147,013 | 273 | 1225.0 | 2.28 | 118ms | 305ms | — | 12.33s | 0.19% | — |
 | 43 | 2026-12-18-23h34 | k6 | 500 | 2 minutes | 121,456 | 431 | 1011.5 | 3.59 | 164ms | 402ms | — | 20.41s | 0.35% | — |
 | 44 | 2026-12-18-23h36 | k6 | 500 | 2 minutes | 114,722 | 356 | 955.8 | 2.97 | 196ms | 430ms | — | 20.59s | 0.31% | — |
+| 45 | 2026-12-18-23h49 | Locust | 500 | 4 minutes | 28,404 | 5,908 | 118.0 | 24.5 | 650ms | 11.0s | 72.0s | 131.0s | 20.80% | 34.9B |
+| 46 | 2026-12-18-23h53 | Locust | 500 | 4 minutes | 38,772 | 6,692 | 161.2 | 27.8 | 440ms | 8.3s | 40.0s | 123.4s | 17.26% | 32.9B |
 
 ---
 
@@ -986,6 +988,52 @@ The `ConcurrencyLimiterMiddleware` semaphore queues excess requests (beyond 40 c
 
 ---
 
+### Run 45: 2026-12-18-23h49 (500 Users) — Re-baseline on main @ 1fc0e7e (raw-ASGI fast path)
+
+- **File**: `Locust_2026-12-18-23h49_locustfile.py_http___localhost_8080.html`
+- **Host**: `http://localhost:8080`
+- **Duration**: 4 minutes
+- **Users**: 500 (spawn rate 50)
+
+#### Per-Endpoint Statistics
+
+| Method | Endpoint | # Requests | # Failures | Avg | Med (p50) | p95 | p99 | Max | RPS | Fail/s | Error Rate |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GET | `/[short_code]` | 19,871 | 398 | 1.2s | 610ms | 6.1s | 15.0s | 25.2s | 82.5 | 1.7 | 2.00% |
+| POST | `/api/v1/auth/login` | 500 | 226 | 9.9s | 8.5s | 23.0s | 26.0s | 28.3s | 2.1 | 0.9 | 45.20% |
+| POST | `/api/v1/auth/register` | 500 | 154 | 73.5s | 78.0s | 124.0s | 130.0s | 131.0s | 2.1 | 0.6 | 30.80% |
+| POST | `/api/v1/urls` | 7,533 | 5,130 | 2.8s | 760ms | 13.0s | 29.0s | 80.6s | 31.3 | 21.3 | 68.10% |
+| **ALL** | **Aggregated** | **28,404** | **5,908** | **3.1s** | **650ms** | **11.0s** | **72.0s** | **131.0s** | **118.0** | **24.5** | **20.80%** |
+
+**Analysis**: Much worse than Run 10 despite the faster redirect path. Registration is the bottleneck: it averaged 73s (bcrypt is CPU-bound and 500 users register at once), so 154 registers were rejected with 503 and 226 logins failed (136 × 401 for users whose register failed, 80 × 503, plus connection resets). Users without a token get 401 on `POST /api/v1/urls` (about 5.3k), which dominates the 20.8% error rate. Redirect errors were only 398 (503, 2.0%). The error rate is a startup-storm artefact of the workload (all users register in the first seconds), not a steady-state redirect problem.
+
+---
+
+
+
+### Run 46: 2026-12-18-23h53 (500 Users) — Re-baseline on main @ 1fc0e7e (raw-ASGI fast path)
+
+- **File**: `Locust_2026-12-18-23h53_locustfile.py_http___localhost_8080.html`
+- **Host**: `http://localhost:8080`
+- **Duration**: 4 minutes
+- **Users**: 500 (spawn rate 50)
+
+#### Per-Endpoint Statistics
+
+| Method | Endpoint | # Requests | # Failures | Avg | Med (p50) | p95 | p99 | Max | RPS | Fail/s | Error Rate |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GET | `/[short_code]` | 28,482 | 474 | 936ms | 420ms | 5.0s | 13.0s | 28.1s | 118.4 | 2.0 | 1.66% |
+| POST | `/api/v1/auth/login` | 500 | 216 | 8.3s | 7.6s | 14.0s | 17.0s | 18.9s | 2.1 | 0.9 | 43.20% |
+| POST | `/api/v1/auth/register` | 500 | 151 | 65.5s | 68.0s | 111.0s | 123.0s | 123.4s | 2.1 | 0.6 | 30.20% |
+| POST | `/api/v1/urls` | 9,290 | 5,851 | 2.1s | 510ms | 11.0s | 21.0s | 64.2s | 38.6 | 24.3 | 62.98% |
+| **ALL** | **Aggregated** | **38,772** | **6,692** | **2.1s** | **440ms** | **8.3s** | **40.0s** | **123.4s** | **161.2** | **27.8** | **17.26%** |
+
+**Analysis**: Same pattern as Run 45: 151 registers and 80 logins 503'd, 136 logins 401'd, and users with no token produced ~5.3k 401s on `POST /api/v1/urls`. Redirect error rate 1.66%, p50 420ms. Aggregate 161 RPS is below Run 10 (266 RPS) and the error rate is far above it; the 4-minute window is dominated by the registration storm, so it never reaches the steady state Run 10 saw over 14 minutes.
+
+---
+
+
+
 ## 4. Performance Tuning Log
 
 *Document any changes made to the infrastructure, database indexes, or application code here to see how they impact the metrics in the table above.*
@@ -1012,3 +1060,4 @@ The `ConcurrencyLimiterMiddleware` semaphore queues excess requests (beyond 40 c
 | 2026-12-18 | **Step 3c-i: re-profile + drop the per-request DB session on redirects.** cProfile of one worker on the Run 34–36 build: FastAPI `solve_dependencies` ≈1.1ms/request and ~3,000 greenlet switches (from creating/closing an `AsyncSession` per request via `Depends(get_async_db)`, even though cache hits never query Postgres); uvicorn `send`/socket writes and the Redis `EVALSHA` call are the next largest items. The redirect now opens its session with `async with AsyncSessionLocal()` only on a cache miss. Runs 37–39: 758, 900, 813 RPS (mean 824 vs 775 for Runs 34–36, +6%), p50 208–289ms, p95 0.58–0.69s, errors 0.34–0.53% (all 503). | `app/api/redirect.py` | Cumulative since Run 20: 439 → ~824 RPS (+88%), p95 1.35s → ~0.6s. Next: raw-ASGI fast path for cache hits (skip FastAPI routing/dependencies), then worker count / concurrency tuning. |
 | 2026-12-18 | **Step 3c-ii: raw-ASGI fast path for redirect cache hits.** New `RedirectFastPath` middleware serves a cache hit on an active, non-expiring link with one Redis call and a raw 302, skipping FastAPI routing, dependency solving and Request/Response objects. Everything else (miss, 404 sentinel, inactive or expiring links, Redis errors, non-GET, other paths) falls through to the normal route. The redirect rate limit is applied in the fast path and flagged so the route does not double-count. Runs 40–42: 1169, 1278, 1225 RPS (mean 1224 vs 824 for Runs 37–39, +49%), p50 106–126ms, p95 264–319ms, errors 0.14–0.19% (all 503). Rate limiting was disabled for these runs (RATE_LIMIT_REDIRECT_PER_MINUTE=0). | `app/middleware/redirect_fast_path.py`, `app/middleware/rate_limit.py`, `app/main.py`, `tests/integration/test_redirect_fast_path.py` | RPS target (1000) met; cumulative since Run 20 baseline: 439 → ~1224 RPS (+179%), p95 1.35s → ~0.3s. p95 is still ~3x over the 100ms target. |
 | 2026-12-18 | **Cost of the redirect rate limiter on the fast path.** Same build as Runs 40–42 but with `RATE_LIMIT_REDIRECT_PER_MINUTE=100000000` so the limiter runs (one extra Redis `EVAL` round trip per redirect) without ever rejecting. Runs 43–44: 1012 and 956 RPS (mean 984 vs 1224 with the limiter off, −20%), p95 402–430ms vs 264–319ms. The limiter is a second Redis round trip, so redirects are no longer single-round-trip when limiting is on. | — | Next: fold the rate-limit counter into the same Lua call as the cache lookup and click buffering so a limited redirect is still one round trip. Until then the production-default configuration is ~20% slower than the limiter-off numbers. |
+| 2026-12-18 | **Locust re-baseline on main @ 1fc0e7e (raw-ASGI fast path).** Runs 45–46: 500 users, 4 min each, mixed 9:1 workload, rate limits off. 118 and 161 RPS, p95 11.0s / 8.3s, errors 20.80% / 17.26%. | — | Worse than Run 10 (266 RPS, 0.21% errors, p95 2.1s): the 4-minute runs are dominated by a registration storm (register avg 65–73s, bcrypt CPU-bound), whose 503s leave users without tokens and cause ~5.3k 401s on `POST /api/v1/urls`. Redirect errors alone were 1.7–2.0%. The fast path's gains are not visible under this workload; registration/login capacity (or ramping users) must be addressed first. |
