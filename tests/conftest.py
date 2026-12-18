@@ -33,13 +33,13 @@ def db_session():
     transaction.rollback()
     connection.close()
 
-from app.middleware.rate_limit import limiter
+import app.middleware.rate_limit as rate_limit_module
 @pytest.fixture(autouse=True)
 def reset_rate_limit():
-    # Disable rate limiting globally for tests to prevent 429 errors
-    limiter.enabled = False
+    # Disabled by default so unrelated tests never hit 429; test_rate_limit re-enables it.
+    rate_limit_module.enabled = False
     yield
-    limiter.enabled = True
+    rate_limit_module.enabled = True
 
 @pytest.fixture(autouse=True)
 def reset_async_redis():

@@ -1,6 +1,7 @@
 import json
 from datetime import datetime, timezone
 
+from app.middleware.rate_limit import rate_limit
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import RedirectResponse
 from sqlalchemy import select
@@ -18,7 +19,7 @@ CACHE_TTL_SECONDS = 300
 NEGATIVE_CACHE_TTL_SECONDS = 60
 MISS_SENTINEL = "__miss__"
 
-router = APIRouter(tags=["redirect"])
+router = APIRouter(tags=["redirect"], dependencies=[Depends(rate_limit("redirect", "rate_limit_redirect_per_minute"))])
 
 
 @router.get("/{short_code}")

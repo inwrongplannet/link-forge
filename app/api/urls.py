@@ -1,4 +1,5 @@
 import uuid
+from app.middleware.rate_limit import rate_limit
 from fastapi import APIRouter, Depends, HTTPException, status, Query, Request, Response
 from sqlalchemy import select, or_, asc, desc
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -11,7 +12,7 @@ from app.models.url import Url
 from app.auth.dependencies import get_current_user
 import app.cache.redis_client as redis_module
 
-router = APIRouter(prefix="/api/v1/urls", tags=["urls"])
+router = APIRouter(prefix="/api/v1/urls", tags=["urls"], dependencies=[Depends(rate_limit("api", "rate_limit_api_per_minute"))])
 
 def to_response(url_row) -> UrlResponse:
     return UrlResponse(

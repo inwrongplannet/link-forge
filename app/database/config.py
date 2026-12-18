@@ -4,7 +4,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://abhishek:user1234@127.0.0.1:5432/link_forge"
     redis_url: str = "redis://localhost:6379/0"
-    rate_limit_per_minute: int = 60
+    # Rate limits per minute (0 disables). Auth is per IP; API is per user; redirects per IP.
+    rate_limit_auth_per_minute: int = 20
+    rate_limit_api_per_minute: int = 120
+    rate_limit_redirect_per_minute: int = 6000
     base_url: str = "http://localhost:8000"
     jwt_secret_key: str = "supersecretkey_please_change_in_production"
     jwt_algorithm: str = "HS256"
