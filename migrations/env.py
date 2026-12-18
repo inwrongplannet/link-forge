@@ -5,7 +5,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from logging.config import fileConfig
 
 from sqlalchemy import engine_from_config
-from sqlalchemy import pool
+from sqlalchemy import pool, text
 
 from alembic import context
 
@@ -78,6 +78,9 @@ def run_migrations_online() -> None:
         )
 
         with context.begin_transaction():
+            # Every web worker runs this at startup. Take turns, so that only one of them
+            # migrates a new database and the rest find it already up to date.
+            connection.execute(text("SELECT pg_advisory_xact_lock(727001)"))
             context.run_migrations()
 
 

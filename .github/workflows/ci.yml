@@ -41,6 +41,13 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
           
+      # The tests create tables from the models, so check separately that the
+      # migrations can build an empty database and end up matching the models.
+      - name: Run migrations on an empty database
+        env:
+          DATABASE_URL: postgresql+psycopg://link_forge_user:password123@localhost:5432/link_forge
+        run: alembic upgrade head && alembic check
+
       - name: Run tests
         env:
           DATABASE_URL: postgresql+psycopg://link_forge_user:password123@localhost:5432/link_forge
