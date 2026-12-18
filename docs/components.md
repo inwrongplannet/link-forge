@@ -29,6 +29,7 @@ Provides `get_current_user()`, an **async** FastAPI `Depends` callable used to p
 
 - **`hash_password(plain_password)`** — Hashes with bcrypt (12 rounds)
 - **`verify_password(plain_password, password_hash)`** — Verifies a password against its hash
+- **`hash_password_async()` / `verify_password_async()`** — Used by the routes. They run the hash on a small thread pool (`BCRYPT_WORKERS`) so it never blocks other requests, and raise `AuthBusyError` (a `503` with `Retry-After`) when `BCRYPT_MAX_PENDING` hashes are already waiting
 
 ---
 
@@ -121,7 +122,7 @@ Background loop that runs `flush_once()` every `interval` seconds (default: 10s)
 
 **`run_flush_worker_async(r, engine, interval, stop_event)`**
 
-Async variant that runs `flush_once()` in an `asyncio` loop using `asyncio.sleep()` and `asyncio.Event`. Launched via `asyncio.create_task` in the app lifespan — runs as a background coroutine, not a thread.
+Async variant, launched via `asyncio.create_task` in the app lifespan. Each `flush_once()` runs in a thread (`asyncio.to_thread`), so it never blocks requests on that worker.
 
 ### `metrics.py`
 
@@ -152,8 +153,8 @@ Pure ASGI middleware that records Prometheus request metrics with `prometheus-cl
 
 Pure ASGI shortcut for `GET /<short_code>` (a single path segment; `health`, `ready`, `metrics`, `docs`, `redoc` and `openapi` are excluded). For each such request it:
 
-1. Applies the redirect rate limit (scope `redirect`)
-2. Makes one Redis call, a Lua script that GETs the cached link and, for active links without an expiry, buffers the click
+1. Makes one Redis call, a Lua script that counts the request against the redirect rate limit, GETs the cached link and, for active links without an expiry, buffers the click
+2. Answers `429` if the request is over the limit
 3. Answers a cache hit with a raw `302`, skipping FastAPI routing, dependency solving and `Request`/`Response` objects
 
 Anything else (cache miss, `__miss__` negative-cache sentinel, inactive or expiring link, Redis error, non-GET) is passed unchanged to the normal route in `app/api/redirect.py`, which remains the source of truth for 404/410/expiry rules and DB lookups. The fast path sets `scope["rate_limit_done"]`, so the route's rate-limit dependency does not count the same request twice. See the Request Flow section in `architecture.md`.

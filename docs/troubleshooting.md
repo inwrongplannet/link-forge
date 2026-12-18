@@ -95,16 +95,12 @@ redis-cli DEL "url:<short_code>"
 
 ### `429 Too Many Requests`
 
-**Cause:** The client IP has exceeded the rate limit.
+**Cause:** Too many requests in one minute from the same user or IP.
 
 **Fix:**
-1. Wait for the duration specified in the `Retry-After` response header
-2. The default global limit is 60 requests/minute; URL creation is limited to 10/minute
-3. For testing, rate limiting can be disabled:
-   ```python
-   from app.middleware.rate_limit import limiter
-   limiter.enabled = False
-   ```
+1. Wait for the number of seconds in the `Retry-After` response header
+2. The defaults per minute are 20 for login and sign-up (per IP), 120 for the API (per user) and 6,000 for redirects (per IP)
+3. To change a limit, set `RATE_LIMIT_AUTH_PER_MINUTE`, `RATE_LIMIT_API_PER_MINUTE` or `RATE_LIMIT_REDIRECT_PER_MINUTE`. `0` turns it off
 
 ---
 
@@ -140,11 +136,7 @@ alembic upgrade head
 
 **Cause:** Rate limiting is active during tests.
 
-**Fix:** The test `conftest.py` includes an `autouse` fixture that disables the rate limiter. If you're running tests outside of pytest, disable it manually:
-```python
-from app.middleware.rate_limit import limiter
-limiter.enabled = False
-```
+**Fix:** The test `conftest.py` turns the limiter off for every test. If you're testing a running server instead, start it with the `RATE_LIMIT_*` settings at `0`.
 
 ### `FAILED: assert response.status_code == 201` on URL creation
 
@@ -153,11 +145,11 @@ limiter.enabled = False
 2. Invalid URL format — must be a valid HTTP/HTTPS URL
 3. Duplicate custom alias — use a unique alias
 
-### Database state leaking between tests
+### Test data left in the database
 
-**Cause:** Tests are not properly rolling back transactions.
+**Cause:** Requests made through the `client` fixture are committed, so the users and links they create stay.
 
-**Fix:** Always use the `client` and `db_session` fixtures from `conftest.py`. The `db_session` fixture wraps each test in a transaction that is rolled back after the test completes. The `get_async_db` override ensures async route handlers use the same rolled-back session.
+**Fix:** This is expected. Use unique names in new tests (the existing ones add a random suffix), and run the tests against a database you don't mind filling.
 
 ---
 
@@ -169,30 +161,17 @@ limiter.enabled = False
 
 **Fix:** This typically happens when mixing sync and async Redis clients. Always use `async_redis_client` (from `app/cache/redis_client.py`) in async route handlers and the sync `redis_client` in background tasks or scripts.
 
-### Tests: `No async session override found`
-
-**Cause:** The `get_async_db` override fixture is not being applied.
-
-**Fix:** Ensure the `get_async_db` fixture in `conftest.py` has `autouse=True` and is at the correct scope. The fixture must yield an `AsyncSession` backed by the sync `db_session` transaction.
-
 ### Multiple flush workers running simultaneously
 
-**Cause:** Each uvicorn worker starts its own `asyncio.create_task` for the flush worker. With `--workers 4`, four flush workers run concurrently.
+**Cause:** Each uvicorn worker starts its own `asyncio.create_task` for the flush worker. With 6 workers, six flush workers run concurrently.
 
-**Fix:** This is expected behavior — each worker drains its own portion of the Redis buffer. The `drain_click_buffer` function uses atomic Redis operations (`LLEN` + `LPOP`) so concurrent workers won't double-count events.
+**Fix:** This is expected behavior — each worker drains its own portion of the Redis buffer. The `drain_click_buffer` function reads and clears each buffer in one Redis transaction so concurrent workers won't double-count events.
 
 ### `Connection pool exhausted` with multiple workers
 
-**Cause:** Each worker creates its own connection pool; with 4 workers and default pool size of 5, you may exhaust connections under load.
+**Cause:** Each worker has its own pool of up to 40 connections (`POOL_SIZE` 20 plus `MAX_OVERFLOW` 20), so 6 workers can open more than 240. PostgreSQL allows 100 by default.
 
-**Fix:** Increase the pool size in `app/database/session.py` or reduce the number of workers:
-```python
-async_engine = create_async_engine(
-    AsyncDATABASE_URL,
-    pool_size=10,  # default is 5
-    max_overflow=20,
-)
-```
+**Fix:** Raise `max_connections` in PostgreSQL (Docker Compose uses 300), or lower `POOL_SIZE`, `MAX_OVERFLOW` or the number of workers.
 
 ---
 

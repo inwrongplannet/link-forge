@@ -21,13 +21,14 @@ cd link-forge
 
 # Create and activate virtual environment
 python3 -m venv .venv
-source .venv/bin/activate
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
 
 # Install dependencies
 pip install -r requirements.txt
 
-# Configure environment
-# Edit .env with your credentials
+# Create the database, then configure the app
+createdb link_forge
+cp .env.example .env  # then edit .env with your credentials
 ```
 
 ### Required Environment Variables
@@ -35,8 +36,10 @@ pip install -r requirements.txt
 ```env
 DATABASE_URL=postgresql+psycopg://user:password@localhost:5432/link_forge
 REDIS_URL=redis://localhost:6379/0
-JWT_SECRET_KEY=your-secret-key-here
+JWT_SECRET=your-secret-key-here
 ```
+
+`JWT_SECRET` signs login tokens. If it's missing, the app uses a default that is public in this repository. All settings are listed in [Database → Environment Variables](./database.md#environment-variables).
 
 ### Start the Server
 
@@ -44,7 +47,7 @@ JWT_SECRET_KEY=your-secret-key-here
 uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 ```
 
-The API will be available at `http://localhost:8000`.
+The database tables are created on first start. The API will be available at `http://localhost:8000`.
 
 ### Run Tests
 
@@ -64,7 +67,9 @@ Docker Compose starts the full stack: application, PostgreSQL, Redis, Prometheus
 docker compose up --build -d
 ```
 
-The application container runs `alembic upgrade head || alembic stamp head` to apply migrations before starting uvicorn with `--workers 4`. Each worker runs its own asyncio event loop with its own click flush worker task.
+The app applies any pending migrations when it starts, then serves requests with 6 uvicorn workers (`WEB_WORKERS` changes that). Each worker runs its own asyncio event loop with its own click flush worker task.
+
+Compose reads overrides such as `JWT_SECRET`, `BASE_URL` and the `RATE_LIMIT_*` settings from your shell or a `.env` file.
 
 ### Service Ports
 
@@ -82,6 +87,8 @@ The application container runs `alembic upgrade head || alembic stamp head` to a
 ```bash
 docker compose exec web pytest tests/ -s
 ```
+
+See [Testing](./testing.md) for what the suites cover.
 
 ### Stop and Clean Up
 
@@ -104,7 +111,7 @@ The production `Dockerfile` uses `python:3.12-slim` and:
 3. Installs Python dependencies from `requirements.txt`
 4. Copies the project files
 5. Exposes port 8000
-6. Runs `uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4`
+6. Runs `alembic upgrade head`, then `uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 6 --no-access-log`
 
 ### Build Standalone
 
@@ -113,9 +120,24 @@ docker build -t link-forge .
 docker run -p 8000:8000 \
   -e DATABASE_URL=postgresql+psycopg://user:pass@host:5432/link_forge \
   -e REDIS_URL=redis://host:6379/0 \
-  -e JWT_SECRET_KEY=your-secret \
+  -e JWT_SECRET=your-secret \
   link-forge
 ```
+
+### Use the Published Image
+
+Each [release](https://github.com/inwrongplannet/link-forge/releases) is published to GitHub Packages by `.github/workflows/publish-image.yml`. The image holds only the API, so point it at your own PostgreSQL and Redis:
+
+```bash
+docker run -p 8000:8000 \
+  -e DATABASE_URL="postgresql+psycopg://user:password@your-db-host:5432/link_forge" \
+  -e REDIS_URL="redis://your-redis-host:6379/0" \
+  -e JWT_SECRET="your-secret" \
+  -e BASE_URL="http://localhost:8000" \
+  ghcr.io/inwrongplannet/link-forge:1.0.0
+```
+
+Keep the same `JWT_SECRET` between restarts, or everyone is signed out. With 6 workers the app can open more than 240 database connections, so raise PostgreSQL's `max_connections` (Compose uses 300) or lower `POOL_SIZE` and `MAX_OVERFLOW`.
 
 ---
 
@@ -128,7 +150,8 @@ The CI pipeline is defined in `.github/workflows/ci.yml` and runs on every push/
 1. **Services:** Starts PostgreSQL 15 and Redis 7 as service containers
 2. **Python:** Sets up Python 3.12
 3. **Dependencies:** Installs from `requirements.txt`
-4. **Tests:** Runs `pytest tests/ -s` with CI-specific environment variables
+4. **Migrations:** Builds an empty database with `alembic upgrade head`, then checks that it matches the models with `alembic check`
+5. **Tests:** Runs `pytest tests/ -s` with CI-specific environment variables
 
 ### CI Environment Variables:
 
@@ -155,37 +178,7 @@ This registers a random user, logs in, creates a URL, and prints the short code.
 
 ## Load Testing
 
-### Locust
-
-```bash
-locust -f loadtests/locustfile.py --host http://localhost:8080
-```
-
-The Locust test simulates users with a 9:1 read:write ratio (9 redirects per 1 URL creation). Each virtual user registers a unique account and authenticates before starting.
-
-### k6
-
-```bash
-# First, seed the database
-python seed.py
-
-# Edit redirect_test.js to use the real short code, then:
-k6 run loadtests/redirect_test.js
-```
-
-The k6 test ramps to 500 virtual users with thresholds:
-- p95 latency < 100ms
-- Error rate < 1%
-
-### Performance Goals
-
-| Metric | Target |
-|---|---|
-| Throughput | ≥ 1,000 RPS |
-| p95 Latency | < 100ms |
-| Error Rate | < 1% |
-
-Results are tracked in `loadtests/RESULTS.md`.
+See [Testing → Load Tests](./testing.md#load-tests).
 
 ---
 
@@ -193,14 +186,14 @@ Results are tracked in `loadtests/RESULTS.md`.
 
 ### Security
 
-- **Change `JWT_SECRET_KEY`** to a strong, unique value (use `openssl rand -hex 32`)
+- **Set `JWT_SECRET`** to a strong, unique value (use `openssl rand -hex 32`)
 - **Change database passwords** from defaults
 - **Use HTTPS** in production (set `BASE_URL` accordingly)
 - **Remove or restrict** the `/metrics` endpoint behind a firewall
 
 ### Scaling
 
-- **Multi-worker:** Uvicorn runs with `--workers 4` by default. Adjust the `--workers` flag in `Dockerfile` or `docker-compose.yml` to match available CPU cores.
+- **Multi-worker:** Uvicorn runs with 6 workers by default. Set `WEB_WORKERS` for Docker Compose, or the `--workers` flag in the `Dockerfile`, to suit your CPU. On the 12-core test machine 6 beat both 4 and 8.
 - **Horizontal scaling:** The app is stateless — run multiple instances behind a load balancer
 - **Database connection pooling:** Consider PgBouncer for high-concurrency deployments
 - **Redis:** Use Redis Cluster or Sentinel for high availability
