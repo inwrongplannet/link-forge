@@ -47,7 +47,6 @@ All uvicorn loggers are reconfigured to use the JSON formatter with `propagate=F
 
 - **`http_requests_total`** — Total HTTP requests (by method, handler, status)
 - **`http_request_duration_seconds`** — Request latency histogram (by method, handler)
-- **`http_response_size_bytes`** — Response body size
 - **`http_requests_in_progress`** — Gauge of concurrent requests
 
 Metrics are exposed at **`GET /metrics`** in Prometheus exposition format.
