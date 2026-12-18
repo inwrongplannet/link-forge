@@ -13,8 +13,9 @@ Client Request
 │  (app/main.py — create_app factory)      │
 ├──────────────────────────────────────────┤
 │  Middleware Layer                        │
-│  ├─ SlowAPI Rate Limiting               │
-│  ├─ Prometheus Instrumentator           │
+│  ├─ ConcurrencyLimiterMiddleware (ASGI)  │
+│  ├─ MetricsMiddleware (Prometheus, ASGI) │
+│  ├─ RedirectFastPath (raw 302, ASGI)     │
 │  └─ Global Exception Handlers           │
 ├──────────────────────────────────────────┤
 │  API Routers (app/api/)                  │
@@ -69,7 +70,7 @@ Client Request
 | Python Redis | redis-py | 8.0.1 |
 | Auth | PyJWT + bcrypt | 2.13.0 / 5.0.0 |
 | Validation | Pydantic | 2.13.4 |
-| Rate Limiting | SlowAPI | 0.1.10 |
+| Rate Limiting | Redis fixed-window counters (Lua, custom middleware) | — |
 | Metrics | prometheus-client (own ASGI middleware) | — |
 | Testing | pytest + httpx | 8.2.2 / 0.27.0 |
 | Load Testing | Locust, k6 | — |
@@ -83,12 +84,45 @@ The app is created via a factory function `create_app()` in `app/main.py`. This:
 1. Creates a `FastAPI` instance with a `lifespan` context manager
 2. On startup, calls `initialize_database()` to run `Base.metadata.create_all()`
 3. Starts the click flush worker as an `asyncio.create_task` (not a thread)
-4. Instruments the app with Prometheus via `MetricsMiddleware`
+4. Adds the pure ASGI middleware stack, outermost first: `ConcurrencyLimiterMiddleware`, `MetricsMiddleware` (Prometheus), `RedirectFastPath`; the FastAPI router sits innermost (see Request Flow)
 5. Includes all API routers (`health`, `urls`, `redirect`, `auth`, `analytics`)
 6. Registers global exception handlers for `SQLAlchemyError`, `RequestValidationError`, and `Exception`
-7. Configures SlowAPI rate limiting middleware
+7. Rate limiting is enforced by the Redis-backed limiter in `app/middleware/rate_limit.py` (no SlowAPI)
 
 Uvicorn runs with `--workers 4` in production, each worker running its own asyncio event loop with its own flush worker task.
+
+## Request Flow
+
+Requests pass through three pure ASGI middleware before reaching the FastAPI router (no `BaseHTTPMiddleware`):
+
+```
+Client Request
+    │
+    ▼
+ConcurrencyLimiterMiddleware   (outermost; limits concurrent requests)
+    │
+    ▼
+MetricsMiddleware              (Prometheus request metrics)
+    │
+    ▼
+RedirectFastPath               (app/middleware/redirect_fast_path.py)
+    │  GET /<short_code> only (single path segment; not health, ready,
+    │  metrics, docs, redoc, openapi)
+    │  1. Apply the redirect rate limit
+    │  2. One Redis call: Lua script GETs the cached link and, for active
+    │     links without an expiry, buffers the click in the same call
+    │  3. Hit: answer with a raw 302, skipping FastAPI routing, dependency
+    │     solving and Request/Response objects
+    │
+    │  Anything else (cache miss, negative-cache sentinel, inactive or
+    │  expiring link, Redis error, non-GET) is passed through unchanged
+    ▼
+FastAPI router → app/api/redirect.py
+    - Source of truth for 404/410/expiry rules and DB lookups
+    - Opens its DB session only on a cache miss
+    - Rate-limit dependency skips requests already flagged by the fast path
+      (scope["rate_limit_done"]), so a redirect is never counted twice
+```
 
 ## Directory Structure
 
@@ -120,9 +154,12 @@ link-forge/
 │   │   ├── bootstrap.py     # create_all tables on startup
 │   │   ├── config.py        # Settings (pydantic-settings)
 │   │   └── session.py       # Engine + AsyncEngine, SessionLocal + AsyncSessionLocal
-│   ├── middleware/           # Middleware & error handling
+│   ├── middleware/          # ASGI middleware & error handling
+│   │   ├── concurrency.py   # ConcurrencyLimiterMiddleware (pure ASGI)
 │   │   ├── error_handlers.py# Global exception handlers
-│   │   └── rate_limit.py    # SlowAPI limiter instance
+│   │   ├── metrics.py       # MetricsMiddleware (pure ASGI, Prometheus)
+│   │   ├── rate_limit.py    # Redis fixed-window rate limiter
+│   │   └── redirect_fast_path.py # Raw 302 fast path for GET /{short_code}
 │   ├── models/              # SQLAlchemy ORM models
 │   │   ├── click.py         # Click model
 │   │   ├── url.py           # Url model

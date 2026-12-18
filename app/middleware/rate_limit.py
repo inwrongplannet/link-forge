@@ -34,34 +34,50 @@ return {c, redis.call('TTL', KEYS[1])}
 enabled = True
 
 
-def _identity(request: Request) -> str:
-    auth = request.headers.get("authorization", "")
-    if auth.lower().startswith("bearer "):
+def identity_for(authorization: str, client_host: str | None) -> str:
+    """Per-user key for requests with a valid bearer token, otherwise per client IP."""
+    if authorization.lower().startswith("bearer "):
         try:
-            return f"user:{decode_token(auth[7:]).get('sub')}"
+            return f"user:{decode_token(authorization[7:]).get('sub')}"
         except jwt.PyJWTError:
             pass
-    return f"ip:{request.client.host if request.client else 'unknown'}"
+    return f"ip:{client_host or 'unknown'}"
+
+
+async def consume(scope_name: str, identity: str, limit: int) -> tuple[bool, dict[str, str], int] | None:
+    """Count one request. Returns ``(allowed, headers, retry_after)``, or None when
+    limiting is off or Redis is unavailable (fail open)."""
+    if not enabled or limit <= 0:
+        return None
+    key = f"rl:{scope_name}:{identity}"
+    try:
+        count, ttl = await redis_module.async_redis_client.eval(_LUA, 1, key, WINDOW_SECONDS)
+    except Exception:
+        logger.warning("Rate limiter unavailable; failing open", exc_info=True)
+        return None
+    ttl = ttl if ttl > 0 else WINDOW_SECONDS
+    headers = {
+        "X-RateLimit-Limit": str(limit),
+        "X-RateLimit-Remaining": str(max(limit - count, 0)),
+        "X-RateLimit-Reset": str(int(time.time()) + ttl),
+    }
+    return count <= limit, headers, ttl
 
 
 def rate_limit(scope: str, limit_setting: str):
     async def dependency(request: Request, response: Response) -> None:
+        if request.scope.get("rate_limit_done"):  # already counted by the redirect fast path
+            return
         limit = getattr(settings, limit_setting)
-        if not enabled or limit <= 0:
+        result = await consume(
+            scope,
+            identity_for(request.headers.get("authorization", ""), request.client.host if request.client else None),
+            limit,
+        )
+        if result is None:
             return
-        key = f"rl:{scope}:{_identity(request)}"
-        try:
-            count, ttl = await redis_module.async_redis_client.eval(_LUA, 1, key, WINDOW_SECONDS)
-        except Exception:
-            logger.warning("Rate limiter unavailable; failing open", exc_info=True)
-            return
-        ttl = ttl if ttl > 0 else WINDOW_SECONDS
-        headers = {
-            "X-RateLimit-Limit": str(limit),
-            "X-RateLimit-Remaining": str(max(limit - count, 0)),
-            "X-RateLimit-Reset": str(int(time.time()) + ttl),
-        }
-        if count > limit:
+        allowed, headers, ttl = result
+        if not allowed:
             raise HTTPException(
                 status_code=429,
                 detail="Rate limit exceeded",
