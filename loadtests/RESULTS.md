@@ -30,6 +30,7 @@ It serves as evidence of meeting our performance goals (1000 RPS, p95 < 100ms, <
 | 17 | 2026-08-30-18h17 | k6 | 500 | 2 minutes | 57,723 | 3,540 | 480.7 | 29.5 | 631.44ms | 1.45s | — | 6.21s | 6.13% | — |
 | 18 | 2026-08-30-19h11 | k6 | 500 | 2 minutes | 48,838 | 0 | 406.2 | 0.0 | 842.7ms | 1.55s | — | 5.04s | 0.00% | — |
 | 19 | 2026-08-30-19h21 | k6 | 500 | 2 minutes | 48,940 | 0 | 407.8 | 0.0 | 877.2ms | 1.65s | — | 4.05s | 0.00% | — |
+| 20 | 2026-12-18-19h17 | k6 | 500 | 2 minutes | 52,771 | 0 | 439.5 | 0.0 | 781ms | 1.35s | — | 2.62s | 0.00% | — |
 
 ---
 
@@ -50,6 +51,7 @@ All runs used 500 Virtual Users, 30s duration, no rate limiting.
 | **Run 17** | **481** | **631ms** | **1450ms** | **—** | **6.13%** | **Post RC-2 fix: pool_size=10, max_overflow=20** |
 | **Run 18** | **406** | **843ms** | **1550ms** | **—** | **0.00%** | **Post S-4 fix: pool tuned, concurrency middleware, Alembic, composite index** |
 | **Run 19** | **408** | **877ms** | **1650ms** | **—** | **0.00%** | **Post S-4 fix: confirmed (2nd run, 0% error rate consistent)** |
+| **Run 20** | **439** | **781ms** | **1353ms** | **—** | **0.00%** | **Baseline @ `59619d8` (Redis rate limiter added, all limits set to 0). Web container ~420% CPU of 4 workers, DB idle, Redis ~25% — CPU-bound in Python.** |
 
 ### Run 14: 2026-08-30-10h21 (500 Users) — Post RC-1 Fix
 
@@ -950,3 +952,4 @@ The `ConcurrencyLimiterMiddleware` semaphore queues excess requests (beyond 40 c
 | 2026-08-30 | **Pool size increase (Run 8)** — pool_size=10, max_overflow=20. RPS: 498→481 (-3.4%), p50: 615ms→631ms (+2.6%), p95: 1.32s→1.45s (+9.8%). Error rate 4.77%→6.13% (+1.36pp). Results slightly WORSE — bottleneck is NOT connection pool. Likely k6 client-side socket exhaustion or Redis throughput limit. | `app/database/session.py` | Connection pool was not the bottleneck. Application is performing at ~480-500 RPS. |
 | 2026-08-30 | **S-4 fix: Database layer overhaul** — Pool: pool_size=20, max_overflow=20, pool_timeout=5, pool_recycle=1800. Concurrency middleware: semaphore-based queue with 5s timeout. Double-session fix: get_current_user uses own session. Alembic on startup. Composite index (url_id, clicked_at). Postgres max_connections=160 + pg_stat_statements. Flush worker: dedicated pool_size=2. | `app/database/config.py`, `app/database/session.py`, `app/auth/dependencies.py`, `app/middleware/concurrency.py`, `app/main.py`, `app/database/bootstrap.py`, `app/cache/flush_worker.py`, `app/models/click.py`, `Dockerfile`, `docker-compose.yml`, `migrations/versions/a1b2c3d4e5f6_add_clicks_analytics_index.py` | Error rate drops to 0% under 500 VU load. Trade-off: slightly higher p843ms vs 631ms) because queued requests now complete instead of failing fast. RPS 406 vs 481 — successful throughput is comparable, difference is error handling behavior. |
 | 2026-08-30 | **Locust validation (Runs 9-13)** — 5 Locust runs post-S-4: 3 failed during rebuild (71%, 79%, 27% errors), 2 passed (0.21%, 0.54%). Best run: 223,763 requests, 266 RPS, 0.21% errors, 800ms p50. Confirms S-4 fix works under Locust-style load (per-user token management + multi-endpoint workflow). All failures are 503 from concurrency limiter (expected under saturation). | — | S-4 validated under both k6 (0% error rate) and Locust (<1% error rate). System is stable. |
+| 2026-12-18 | **Baseline for the 1000 RPS / p95<100ms push** (`59619d8`, rate limits disabled). 439 RPS, p95 1.35s, 0% errors. cProfile of one worker: Redis I/O (GET + INCR/RPUSH pipeline as two round trips) is ~half of handler time; `prometheus_fastapi_instrumentator` route matching ~0.3ms/req; `BaseHTTPMiddleware` concurrency limiter adds a task per request. UA parsing is not a factor (cached). | — | Next: collapse redirect Redis work to one round trip, replace BaseHTTPMiddleware with pure ASGI, trim instrumentator overhead. |
