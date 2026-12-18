@@ -41,11 +41,11 @@
 
 | The first load test | The first fix |
 |---|---|
-| ![First load test with 500 users: 98.47% of requests failed, with five weak links listed](docs/screenshots/break.png) | ![Fix 1: a database update on every click replaced by two Redis commands](docs/screenshots/row-lock.png) |
+| <img src="docs/screenshots/break.png" alt="First load test with 500 users: 98.47% of requests failed, with five weak links listed" width="420"> | <img src="docs/screenshots/row-lock.png" alt="Fix 1: a database update on every click replaced by two Redis commands" width="420"> |
 | **Fourteen benchmark runs, 50 to 1,646 a second** | **One click, end to end** |
-| ![Table of 14 benchmark runs, from 9.31 seconds down to 0.06 seconds per typical redirect](docs/screenshots/benchmarks.png) | ![Architecture diagram: visitor, queue, fast path, Redis, flush worker and Postgres](docs/screenshots/architecture.png) |
+| <img src="docs/screenshots/benchmarks.png" alt="Table of 14 benchmark runs, from 9.31 seconds down to 0.06 seconds per typical redirect" width="420"> | <img src="docs/screenshots/architecture.png" alt="Architecture diagram: visitor, queue, fast path, Redis, flush worker and Postgres" width="420"> |
 | **The slowest redirects, explained** | **Every goal, with its limits** |
-| ![Fix 12: the slowest 5% at 1,000 requests a second went from 59 to 18 milliseconds](docs/screenshots/flush.png) | ![Three gauges showing the requests per second, latency and error goals as met](docs/screenshots/goals.png) |
+| <img src="docs/screenshots/flush.png" alt="Fix 12: the slowest 5% at 1,000 requests a second went from 59 to 18 milliseconds" width="420"> | <img src="docs/screenshots/goals.png" alt="Three gauges showing the requests per second, latency and error goals as met" width="420"> |
 
 <sub>Screens are from the <a href="https://link-forge-g8fq.netlify.app">landing page</a>. Measured with k6 on one 12-core machine that also ran the load test. Flat out, requests queue and p95 rises to about 165 ms. Every run is in <a href="loadtests/RESULTS.md">loadtests/RESULTS.md</a>.</sub>
 
@@ -94,7 +94,7 @@ To run it without Docker, or from the published image, see [Deployment](docs/dep
 ## Architecture
 
 ```mermaid
-flowchart LR
+flowchart TB
   V([Visitor])
   subgraph APP["app/ (FastAPI, 6 workers)"]
     Q[Request queue<br/>40 per worker]
