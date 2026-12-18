@@ -61,6 +61,14 @@ It serves as evidence of meeting our performance goals (1000 RPS, p95 < 100ms, <
 | 48 | 2026-12-19-00h00 | k6 | 500 | 2 minutes | 159,251 | 146 | 1326.5 | 1.22 | 108ms | 228ms | — | 19.51s | 0.09% | — |
 | 49 | 2026-12-19-00h02 | k6 | 500 | 2 minutes | 158,314 | 137 | 1319.1 | 1.14 | 122ms | 225ms | — | 11.42s | 0.09% | — |
 | 50 | 2026-12-19-00h05 | k6 | 500 | 2 minutes | 162,287 | 236 | 1352.1 | 1.97 | 107ms | 218ms | — | 20.24s | 0.15% | — |
+| 51 | 2026-12-19-00h13 | Locust | 500 | 4 minutes | 67,208 | 15,414 | 278.7 | 64.2 | 320ms | 2.0s | 7.7s | 24.0s | 22.93% | — |
+| 52 | 2026-12-19-00h18 | Locust | 500 | 4 minutes | 57,059 | 3,997 | 236.6 | 16.6 | 620ms | 5.1s | 21.0s | 34.5s | 7.00% | — |
+| 53 | 2026-12-19-00h23 | Locust | 500 | 4 minutes | 59,555 | 2,900 | 247.3 | 12.1 | 600ms | 5.1s | 21.0s | 41.7s | 4.87% | — |
+| 54 | 2026-12-19-00h27 | Locust | 500 | 5 minutes | 85,024 | 1,850 | 282.0 | 6.2 | 650ms | 5.0s | 12.0s | 34.2s | 2.18% | — |
+| 55 | 2026-12-19-00h32 | Locust (invalid) | 500 | 4 minutes | 3,311 | 2,239 | 26.9 | 9.3 | 5.0s | 21.0s | 21.0s | 22.0s | 67.62% | — |
+| 56 | 2026-12-19-00h37 | Locust (invalid) | 500 | 5 minutes | 8,066 | 7,494 | 107.1 | 99.9 | 430ms | 4.7s | 6.8s | 8.6s | 92.91% | — |
+| 57 | 2026-12-19-00h43 | Locust | 500 | 5 minutes | 127,348 | 5,875 | 424.3 | 19.6 | 57ms | 1.0s | 8.3s | 25.7s | 4.61% | — |
+| 58 | 2026-12-19-00h48 | Locust | 500 | 6 minutes | 157,495 | 1,417 | 437.3 | 3.9 | 350ms | 1.6s | 11.0s | 28.5s | 0.90% | — |
 
 ---
 
@@ -1042,6 +1050,26 @@ The `ConcurrencyLimiterMiddleware` semaphore queues excess requests (beyond 40 c
 
 
 
+### Run 58: 2026-12-19-00h48 (500 Users) — FastHttpUser, bcrypt pool + load shedding
+
+- **Host**: `http://localhost:8080`
+- **Duration**: 6 minutes
+- **Users**: 500 (spawn rate 5/s, 4 processes)
+
+#### Per-Endpoint Statistics
+
+| Method | Endpoint | # Requests | # Failures | Med (p50) | p95 | RPS | Error Rate |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GET | `/[short_code]` | 139,527 | 679 | 320ms | 1.0s | 387.4 | 0.49% |
+| POST | `/api/v1/auth/login` | 845 | 345 | 1.9s | 13s | 2.3 | 40.83% |
+| POST | `/api/v1/auth/register` | 795 | 295 | 2.0s | 12s | 2.2 | 37.11% |
+| POST | `/api/v1/urls` | 16,328 | 98 | 1.2s | 3.4s | 45.3 | 0.60% |
+| **ALL** | **Aggregated** | **157,495** | **1,417** | **350ms** | **1.6s** | **437.3** | **0.90%** |
+
+**Analysis**: All 1,417 failures are 503 overload rejections (no 500s or 401s), so this is the first Locust run under the 1% error budget. Before this branch, Runs 45-46 had 17-21% errors because synchronous bcrypt blocked the event loop. Measured bcrypt capacity in the Docker VM is ~577ms per hash, ~4.4 hashes/s per worker with 3 threads, ~18/s overall, so sign-ups are limited to ~9 users/s and the register/login tail (p95 12-13s) is the 503 backpressure working as designed.
+
+---
+
 ## 4. Performance Tuning Log
 
 *Document any changes made to the infrastructure, database indexes, or application code here to see how they impact the metrics in the table above.*
@@ -1070,3 +1098,4 @@ The `ConcurrencyLimiterMiddleware` semaphore queues excess requests (beyond 40 c
 | 2026-12-18 | **Cost of the redirect rate limiter on the fast path.** Same build as Runs 40–42 but with `RATE_LIMIT_REDIRECT_PER_MINUTE=100000000` so the limiter runs (one extra Redis `EVAL` round trip per redirect) without ever rejecting. Runs 43–44: 1012 and 956 RPS (mean 984 vs 1224 with the limiter off, −20%), p95 402–430ms vs 264–319ms. The limiter is a second Redis round trip, so redirects are no longer single-round-trip when limiting is on. | — | Next: fold the rate-limit counter into the same Lua call as the cache lookup and click buffering so a limited redirect is still one round trip. Until then the production-default configuration is ~20% slower than the limiter-off numbers. |
 | 2026-12-18 | **Locust re-baseline on main @ 1fc0e7e (raw-ASGI fast path).** Runs 45–46: 500 users, 4 min each, mixed 9:1 workload, rate limits off. 118 and 161 RPS, p95 11.0s / 8.3s, errors 20.80% / 17.26%. | — | Worse than Run 10 (266 RPS, 0.21% errors, p95 2.1s): the 4-minute runs are dominated by a registration storm (register avg 65–73s, bcrypt CPU-bound), whose 503s leave users without tokens and cause ~5.3k 401s on `POST /api/v1/urls`. Redirect errors alone were 1.7–2.0%. The fast path's gains are not visible under this workload; registration/login capacity (or ramping users) must be addressed first. |
 | 2026-12-19 | **Step 4: fold the redirect rate-limit counter into the single Lua lookup call.** The counter (INCR/EXPIRE/TTL) now runs inside the same Lua script as the cache lookup and click buffering, so a rate-limited redirect is still one Redis round trip, and a request rejected by the limiter does not buffer a click. Runs 47–49 (limiter on): 1481, 1327, 1319 RPS (mean 1376), p95 217–228ms, errors 0.02–0.09%. Run 50 (limiter off, same build, A/B control): 1352 RPS, p95 218ms. So the limiter is now effectively free (the previous two-round-trip limiter cost ~20%: Runs 43–44 at 1012/956 RPS). Note the whole machine was quieter than during Runs 40–42, so absolute numbers are not comparable with those runs; compare Runs 47–49 with Run 50. | `app/cache/click_buffer.py`, `app/middleware/redirect_fast_path.py`, `app/middleware/rate_limit.py`, `app/api/redirect.py`, `tests/integration/test_redirect_fast_path.py` | Default production configuration (limiter on) now meets the 1000 RPS target with margin. p95 is ~220ms against the 100ms target. Locust mixed workload (Runs 45–46) is the open problem: bcrypt hashing blocks the event loop in register/login. |
+| 2026-12-19 | **Locust mixed workload: bcrypt off the event loop, load shedding, Postgres connections, and a faster load client.** Findings from Runs 51-58: (a) `bcrypt` (~577ms/hash in the Docker VM) ran synchronously inside `async def` register/login, blocking the whole worker; it now runs on a per-worker thread pool (`BCRYPT_WORKERS=3`) and the request is rejected with 503 + `Retry-After: 1` when 12 hashes are already queued (`BCRYPT_MAX_PENDING`), so a sign-up storm cannot starve redirects. (b) 500s in Runs 51-52 were Postgres `too many clients`: 4 workers x (pool 20 + overflow 20) exceeds `max_connections=160`; raised to 250. (c) The Locust client was itself the bottleneck (~280 RPS with `HttpUser` in one process): `locustfile.py` now uses `FastHttpUser`, retries sign-in a bounded number of times and stops authenticated traffic for users who cannot sign in; run with `--processes 4`. (d) Tests now use Redis db 15 so the dev stack's flush worker cannot drain test click counters. Result: Locust mixed workload went from 118-161 RPS with 17-21% errors (Runs 45-46) to 437 RPS with 0.90% errors (Run 58); Locust-measured redirect p50 is 49-320ms. | `app/auth/password.py`, `app/api/auth.py`, `app/middleware/error_handlers.py`, `app/database/config.py`, `docker-compose.yml`, `loadtests/locustfile.py`, `tests/conftest.py`, `tests/unit/test_password_offload.py` | Mixed workload now within the 1% error budget; p95 1.6s is far from 100ms because sign-ups (~18 hashes/s capacity) and 503 backpressure dominate the tail. Raising capacity means more CPU for hashing or a cheaper (but weaker) bcrypt cost, a product decision. |
