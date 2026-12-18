@@ -138,6 +138,26 @@ Prometheus counters for cache and click-buffer observability:
 
 ## Middleware (`app/middleware/`)
 
+All request middleware is pure ASGI (no `BaseHTTPMiddleware`). Order, outermost first: `ConcurrencyLimiterMiddleware`, `MetricsMiddleware`, `RedirectFastPath`, then the FastAPI router.
+
+### `concurrency.py` — ConcurrencyLimiterMiddleware
+
+Outermost pure ASGI middleware. Limits the number of requests handled concurrently.
+
+### `metrics.py` — MetricsMiddleware
+
+Pure ASGI middleware that records Prometheus request metrics with `prometheus-client`. It replaces `prometheus-fastapi-instrumentator`. Not to be confused with `app/cache/metrics.py`, which holds the cache and click-buffer counters.
+
+### `redirect_fast_path.py` — RedirectFastPath
+
+Pure ASGI shortcut for `GET /<short_code>` (a single path segment; `health`, `ready`, `metrics`, `docs`, `redoc` and `openapi` are excluded). For each such request it:
+
+1. Applies the redirect rate limit (scope `redirect`)
+2. Makes one Redis call, a Lua script that GETs the cached link and, for active links without an expiry, buffers the click
+3. Answers a cache hit with a raw `302`, skipping FastAPI routing, dependency solving and `Request`/`Response` objects
+
+Anything else (cache miss, `__miss__` negative-cache sentinel, inactive or expiring link, Redis error, non-GET) is passed unchanged to the normal route in `app/api/redirect.py`, which remains the source of truth for 404/410/expiry rules and DB lookups. The fast path sets `scope["rate_limit_done"]`, so the route's rate-limit dependency does not count the same request twice. See the Request Flow section in `architecture.md`.
+
 ### `error_handlers.py` — Global Exception Handlers
 
 Registered via `register_exception_handlers(app)` in the app factory:
@@ -159,13 +179,23 @@ All error responses follow a consistent JSON structure:
 
 The `details` array is only present for validation errors.
 
-### `rate_limit.py` — Rate Limiter
+### `rate_limit.py` — Redis Rate Limiter
 
-Configures a `SlowAPI` `Limiter` instance:
-- **Key function:** `get_remote_address` (rate limits by client IP)
-- **Default limit:** `{settings.rate_limit_per_minute}/minute` (default: 60/min)
-- **Headers:** Rate limit headers are included in responses (`X-RateLimit-*`, `Retry-After`)
-- The URL creation endpoint (`POST /api/v1/urls`) has a stricter per-route limit of `10/minute`
+Fixed-window rate limiter backed by Redis. It replaces the earlier SlowAPI limiter.
+- **Storage:** Counters live in Redis and are shared across all Uvicorn workers.
+- **Atomicity:** A Lua script increments the window counter in one Redis round trip.
+- **Client key:** The user (JWT `sub` claim) when a valid bearer token is present; otherwise the client IP.
+- **Scopes:**
+
+| Scope | Setting | Default (per minute) |
+|---|---|---|
+| `auth` | `RATE_LIMIT_AUTH_PER_MINUTE` | 20 |
+| `api` | `RATE_LIMIT_API_PER_MINUTE` | 120 |
+| `redirect` | `RATE_LIMIT_REDIRECT_PER_MINUTE` | 6000 |
+
+- A limit of `0` disables that scope.
+- **Responses:** Requests over the limit get `429 Too Many Requests` with a `Retry-After` header. `X-RateLimit-*` headers are included.
+- **Failure mode:** Fails open. If Redis is unavailable, requests are allowed through.
 
 ---
 
