@@ -23,3 +23,32 @@ def test_redirect_follows_to_original_url(client, auth_headers_for_two_users):
 def test_redirect_returns_404_for_unknown_code(client):
     response = client.get("/doesnotexist")
     assert response.status_code == 404
+
+
+def test_redirect_cache_hit_buffers_click_in_one_call(client):
+    """A cache hit on an active link buffers exactly one click event."""
+    import json
+
+    import redis
+
+    from app.database.config import settings
+
+    uid = __import__("uuid").uuid4().hex[:8]
+    client.post("/api/v1/auth/register", json={"username": f"b{uid}", "email": f"b{uid}@t.com", "password": "password123"})
+    token = client.post("/api/v1/auth/login", json={"email": f"b{uid}@t.com", "password": "password123"}).json()["access_token"]
+    code = client.post(
+        "/api/v1/urls", json={"original_url": "https://example.com/buf"}, headers={"Authorization": f"Bearer {token}"}
+    ).json()["short_code"]
+
+    r = redis.Redis.from_url(settings.redis_url, decode_responses=True)
+    r.delete(f"clicks:count:{code}", f"clicks:events:{code}")
+
+    first = client.get(f"/{code}", follow_redirects=False, headers={"user-agent": "Mozilla/5.0 (X11; Linux x86_64) Chrome/120.0"})
+    second = client.get(f"/{code}", follow_redirects=False)  # now a cache hit
+    assert first.status_code == second.status_code == 302
+
+    assert r.get(f"clicks:count:{code}") == "2"
+    events = [json.loads(e) for e in r.lrange(f"clicks:events:{code}", 0, -1)]
+    assert len(events) == 2 and all(e["url_id"] for e in events)
+    assert {"ip_address", "browser", "device", "referrer", "clicked_at"} <= events[1].keys()
+    r.delete(f"clicks:count:{code}", f"clicks:events:{code}")
