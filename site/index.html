@@ -1,0 +1,622 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Link Forge: It worked. Then 500 users showed up.</title>
+<meta name="description" content="A URL shortener built in a weekend, then load-tested until something broke, fixed, and tested again. Every break, every repair, and the one I got wrong.">
+<meta name="theme-color" content="#0e0e11">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Link Forge: It worked. Then 500 users showed up.">
+<meta property="og:description" content="A URL shortener built in a weekend, then load-tested until something broke, fixed, and tested again.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@600;700&display=swap">
+<link rel="stylesheet" href="styles.css">
+<script src="script.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#main"><img src="favicon.svg" alt="" width="28" height="28">Link Forge</a>
+    <nav aria-label="Main">
+      <a href="#bench">Benchmarks</a>
+      <a href="#journey">Journey</a>
+      <a href="#repairs">Repairs</a>
+      <a href="#how">Architecture</a>
+      <a href="#next">Next</a>
+      <a href="https://github.com/inwrongplannet/link-forge">GitHub ↗</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- Hero -->
+<section class="hero">
+  <div class="wrap">
+    <div>
+      <h1>It worked. Then <em>500 users</em> showed up.</h1>
+      <p class="hero-lede">Link Forge is a URL shortener I built in a weekend and have been reforging ever since. I put it under load, watched the weakest link give, fixed it, and pulled again. This is every break, every repair, and the one I got wrong.</p>
+      <div class="hero-actions">
+        <a class="btn btn-main" href="#journey">Follow the journey
+          <svg aria-hidden="true" width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 8h12M9.5 3.5 14 8l-4.5 4.5"/></svg></a>
+        <a class="btn" href="https://github.com/inwrongplannet/link-forge">View source</a>
+      </div>
+      <div class="clone"><span class="ember" aria-hidden="true">$</span><code id="clone-cmd" tabindex="0">git clone https://github.com/inwrongplannet/link-forge.git</code><button class="copy" type="button" data-copy="clone-cmd" aria-live="polite">Copy</button></div>
+    </div>
+
+    <div class="panel bench">
+      <div class="bench-bar"><span>Proof bench · 500 users</span><span class="lamps" aria-hidden="true"><i class="lamp alarm"></i><i class="lamp ember"></i><i class="lamp ok"></i></span></div>
+      <svg viewBox="0 0 560 250" role="img" aria-label="A chain of five links, clamped at both ends and pulled by 500 users: database pool, 40 threads, row lock, one process, bcrypt. The row lock is glowing, the first to give.">
+        <defs>
+          <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b9bec5"/><stop offset=".45" stop-color="#737981"/><stop offset="1" stop-color="#3b3f45"/></linearGradient>
+          <linearGradient id="pin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c8cdd3"/><stop offset=".5" stop-color="#82888f"/><stop offset="1" stop-color="#34383d"/></linearGradient>
+          <linearGradient id="hot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffd09a"/><stop offset=".45" stop-color="#f58a45"/><stop offset="1" stop-color="#b8431f"/></linearGradient>
+          <linearGradient id="warm-pin" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d9b9a4"/><stop offset=".5" stop-color="#a86a48"/><stop offset="1" stop-color="#4d2f22"/></linearGradient>
+          <linearGradient id="clamp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4d53"/><stop offset="1" stop-color="#222429"/></linearGradient>
+          <radialGradient id="glow"><stop offset="0" stop-color="#ff7a35" stop-opacity=".55"/><stop offset=".55" stop-color="#ee5a1c" stop-opacity=".16"/><stop offset="1" stop-color="#ee5a1c" stop-opacity="0"/></radialGradient>
+          <pattern id="grid" width="40" height="168" patternUnits="userSpaceOnUse"><path d="M40 0V168" stroke="#2e2b29"/></pattern>
+          <!-- a link seen face-on, centred on 0,0 -->
+          <g id="face" fill="none">
+            <rect x="-34" y="-21" width="68" height="42" rx="21" stroke="#050506" stroke-width="15"/>
+            <rect x="-34" y="-21" width="68" height="42" rx="21" stroke="url(#steel)" stroke-width="11"/>
+            <rect x="-37" y="-24" width="74" height="48" rx="24" stroke="#d5d9de" stroke-opacity=".35" stroke-width="1.2"/>
+          </g>
+          <!-- a link seen edge-on -->
+          <g id="edge"><rect x="-26" y="-8" width="52" height="16" rx="8" fill="#050506"/><rect x="-24" y="-6" width="48" height="12" rx="6"/></g>
+          <g id="clamp-block">
+            <rect y="62" width="34" height="106" rx="3" fill="url(#clamp)" stroke="#5c6067"/>
+            <path d="M6 80h22M6 144h22" stroke="#17181b" stroke-width="2"/>
+            <g fill="#83888f" stroke="#17181b"><circle cx="17" cy="72" r="3.5"/><circle cx="17" cy="156" r="3.5"/></g>
+          </g>
+        </defs>
+        <rect x=".5" y=".5" width="559" height="249" rx="4" fill="#0a0a0d" stroke="#524941"/>
+        <rect x="1" y="1" width="558" height="167" fill="url(#grid)"/>
+        <path d="M1 168h558v10H1z" fill="#1b1c20"/><path d="M1 168.5h558" stroke="#4a4d53"/>
+        <ellipse class="heat" cx="280" cy="112" rx="128" ry="92" fill="url(#glow)"/>
+        <use href="#clamp-block" x="10"/><use href="#clamp-block" x="516"/>
+        <use href="#face" x="100" y="112"/><use href="#face" x="190" y="112"/><use href="#face" x="370" y="112"/><use href="#face" x="460" y="112"/>
+        <g fill="none">
+          <rect x="246" y="91" width="68" height="42" rx="21" stroke="#050506" stroke-width="15"/>
+          <rect x="246" y="91" width="68" height="42" rx="21" stroke="url(#hot)" stroke-width="11"/>
+          <rect x="243" y="88" width="74" height="48" rx="24" stroke="#ffd9bf" stroke-opacity=".35" stroke-width="1.2"/>
+        </g>
+        <g fill="url(#pin)"><use href="#edge" x="55" y="112"/><use href="#edge" x="145" y="112"/><use href="#edge" x="415" y="112"/><use href="#edge" x="505" y="112"/></g>
+        <g fill="url(#warm-pin)"><use href="#edge" x="235" y="112"/><use href="#edge" x="325" y="112"/></g>
+        <path d="m280 84-5 9 7 5-6 10" fill="none" stroke="#3a1206" stroke-width="2.4" stroke-linejoin="round"/>
+        <path d="M280 42V80" stroke="#ee7d45" stroke-dasharray="2 4"/>
+        <g font-size="11" fill="#9a8f81"><text x="82" y="34">← pull</text><text x="280" y="34" fill="#ffa676">first to give</text><text x="478" y="34">pull →</text></g>
+        <g font-size="13" font-weight="500" fill="#ece5da"><text x="100" y="202">db pool</text><text x="190" y="202">40 threads</text><text x="280" y="202" fill="#ffa676">row lock</text><text x="370" y="202">1 process</text><text x="460" y="202">bcrypt</text></g>
+        <g font-size="11" fill="#9a8f81"><text x="100" y="219">15 conns</text><text x="190" y="219">sync routes</text><text x="280" y="219" fill="#ee7d45">one hot row</text><text x="370" y="219">one core</text><text x="460" y="219">12 rounds</text></g>
+      </svg>
+      <ul class="pulls">
+        <li><span>first pull</span><span class="ember">50 req/s</span><span>p50 9.31 s</span><span class="dim">errors 0%</span></li>
+        <li><span>latest build</span><span class="ok">1,225 req/s</span><span>p50 0.12 s</span><span class="dim">errors 0.19%</span></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<!-- Benchmarks. Numbers come from loadtests/RESULTS.md; --share is p50 divided by run 1's p50. -->
+<section class="section band" id="bench">
+  <div class="wrap">
+    <div class="rail">Benchmarks <span>12 runs</span></div>
+    <div class="section-head">
+      <h2>From nine seconds to about a tenth of one.</h2>
+      <p>Same machine, same 500 users, same link. Each row is what I changed next, including the one that made things worse.</p>
+    </div>
+    <div class="scroll">
+      <table class="runs">
+        <colgroup><col><col><col><col><col></colgroup>
+        <thead><tr><th scope="col">Run</th><th scope="col">What had changed</th><th scope="col">Typical redirect (p50)</th><th scope="col">Req/s</th><th scope="col">Errors</th></tr></thead>
+        <tbody>
+          <tr><td>1</td><th scope="row">Every click writes to Postgres</th><td><div class="p50" style="--share:1">9.31 s</div></td><td>50</td><td>0%</td></tr>
+          <tr><td>14</td><th scope="row">Clicks buffered in Redis</th><td><div class="p50" style="--share:.514">4.79 s</div></td><td>94</td><td>0%</td></tr>
+          <tr><td>15</td><th scope="row">Async routes, 4 workers</th><td><div class="p50" style="--share:.072">0.67 s</div></td><td>485</td><td class="alarm">5.47%</td></tr>
+          <tr><td>17</td><th scope="row">Bigger connection pool</th><td><div class="p50" style="--share:.068">0.63 s</div></td><td>481</td><td class="alarm">6.13%</td></tr>
+          <tr><td>18</td><th scope="row">Requests queue, 5 s timeouts</th><td><div class="p50" style="--share:.09">0.84 s</div></td><td>406</td><td class="ok">0%</td></tr>
+          <tr><td>20</td><th scope="row">Rate limiter rebuilt, off for the test</th><td><div class="p50" style="--share:.084">0.78 s</div></td><td>439</td><td class="ok">0%</td></tr>
+          <tr><td>22</td><th scope="row">One Redis trip, not two</th><td><div class="p50" style="--share:.066">0.62 s</div></td><td>493</td><td class="ok">0.01%</td></tr>
+          <tr><td>28</td><th scope="row">Lighter queue</th><td><div class="p50" style="--share:.045">0.42 s</div></td><td>597</td><td class="ok">0.45%</td></tr>
+          <tr><td>33</td><th scope="row">Faster server engine</th><td><div class="p50" style="--share:.033">0.31 s</div></td><td>723</td><td class="ok">0.81%</td></tr>
+          <tr><td>39</td><th scope="row">Lighter metrics, no idle database session</th><td><div class="p50" style="--share:.029">0.27 s</div></td><td>813</td><td class="ok">0.43%</td></tr>
+          <tr class="latest"><td>42</td><th scope="row">Cached links skip the framework</th><td><div class="p50" style="--share:.013">0.12 s</div></td><td>1,225</td><td class="ok">0.19%</td></tr>
+          <tr><td>44</td><th scope="row">Same build, rate limiter on</th><td><div class="p50" style="--share:.021">0.20 s</div></td><td>956</td><td class="ok">0.31%</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="note">k6, 500 simulated users opening one short link, all on my own machine. Run 1 lasted 30 seconds, the rest two minutes. Results vary by about 10% between runs, and where I ran a build three times this is the middle one. The limiter is off unless the row says so, because every test user shares one IP. Full log in <code class="chip">loadtests/RESULTS.md</code></p>
+  </div>
+</section>
+
+<!-- Journey -->
+<section class="section" id="journey">
+  <div class="wrap">
+    <div class="rail">The journey <span>8 fixes · 1 dead end</span></div>
+    <div class="section-head">
+      <h2>Pull until something gives. Fix it. Pull again.</h2>
+      <p>Grey links held. Red ones broke. An orange weld means I fixed it and tested it again.</p>
+    </div>
+
+    <svg width="0" height="0" aria-hidden="true" style="position:absolute">
+      <symbol id="link-held" viewBox="0 0 40 56"><rect x="9" y="5" width="22" height="46" rx="11" fill="none" stroke="#8d9299" stroke-width="6"/></symbol>
+      <symbol id="broken-top" viewBox="0 0 40 56"><path d="M9 24V16A11 11 0 0 1 31 16V21" fill="none" stroke="#f0605f" stroke-width="6"/></symbol>
+      <symbol id="broken-bottom" viewBox="0 0 40 56"><path d="M31 33V40A11 11 0 0 1 9 40V34" fill="none" stroke="#f0605f" stroke-width="6"/></symbol>
+      <symbol id="broken-crack" viewBox="0 0 40 56"><path d="m4 29 7-3M29 28l8-3" fill="none" stroke="#f0605f" stroke-width="2"/></symbol>
+      <symbol id="weld" viewBox="0 0 40 56"><path d="M31 20V36" stroke="#ee7d45" stroke-width="8"/><circle cx="31" cy="28" r="2" fill="#ffe0c8"/></symbol>
+      <radialGradient id="weld-glow"><stop stop-color="#ffd2ae"/><stop offset=".3" stop-color="#ee7d45" stop-opacity=".7"/><stop offset="1" stop-color="#ee7d45" stop-opacity="0"/></radialGradient>
+      <symbol id="weld-flare" viewBox="0 0 40 56" overflow="visible"><circle cx="31" cy="28" r="17" fill="url(#weld-glow)"/></symbol>
+      <symbol id="weld-sparks" viewBox="0 0 40 56" overflow="visible"><path d="m39 22 5-4M41 28h6M39 34l4 5M36 18l2-6" fill="none" stroke="#ffc59c" stroke-width="1.5" stroke-linecap="round"/></symbol>
+    </svg>
+
+    <div class="chain">
+      <svg class="chain-rail" aria-hidden="true"><defs><pattern id="links" width="40" height="52" patternUnits="userSpaceOnUse"><rect x="14" y="3" width="12" height="28" rx="6" fill="none" stroke="#3c4046" stroke-width="3.5"/><path d="M20 27V58M20-6V7" stroke="#565b62" stroke-width="3.5" stroke-linecap="round"/></pattern></defs><rect width="40" height="100%" fill="url(#links)"/></svg>
+
+      <div class="chapter"><h3>Built <span>Jul 25–26, 2026</span></h3></div>
+
+      <article class="step">
+        <svg class="link held" aria-hidden="true"><use class="body" href="#link-held"/></svg>
+        <p class="when">one weekend</p>
+        <h4>It worked by the end of the weekend</h4>
+        <div class="prose"><p>Accounts, short links, click analytics and a Redis cache, all in Docker with tests on every push. One link, one click, one redirect. Then I reviewed my own first draft and deleted most of it.</p></div>
+        <dl class="built">
+          <div><dt>auth</dt><dd>jwt + bcrypt</dd></div>
+          <div><dt>cache</dt><dd>redis, 300 s</dd></div>
+          <div><dt>metrics</dt><dd>prometheus + grafana</dd></div>
+          <div><dt>ci</dt><dd>github actions</dd></div>
+          <div><dt>cleanup</dt><dd>−556 / +150 lines</dd></div>
+        </dl>
+      </article>
+
+      <div class="chapter"><h3>Broke <span>Aug 6–28</span></h3></div>
+
+      <article class="step">
+        <svg class="link broken" aria-hidden="true"><use class="body" href="#link-held"/><use class="top-half" href="#broken-top"/><use class="low-half" href="#broken-bottom"/><use class="crack" href="#broken-crack"/></svg>
+        <p class="when">Aug 6 · first load test</p>
+        <h4>I put 500 users on it and 98% of requests failed</h4>
+        <div class="panel">
+          <div class="panel-bar"><span>locust · run 1 · 12,326 requests</span><i class="lamp alarm" aria-hidden="true"></i></div>
+          <div class="panel-body split">
+            <div>
+              <p class="failed">98.47%</p>
+              <div class="meter" aria-hidden="true"><span style="width:98.47%;background:var(--alarm)"></span><span style="background:var(--ok)"></span></div>
+              <p class="small">12,137 failed. 189 got through. Half the logins took five minutes or more.</p>
+            </div>
+            <div>
+              <p class="small">There was no single bug. Five weak links sat in a row, and fixing one only showed me the next.</p>
+              <ul class="limits">
+                <li>One server process <span class="ok">fix 2</span></li>
+                <li>40 threads for everyone <span class="ok">fix 2</span></li>
+                <li>Two database writes per click <span class="ok">fix 1</span></li>
+                <li>15 database connections <span class="ok">fix 3</span></li>
+                <li>Slow password hashing <span class="ember">still open</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <svg class="link broken" aria-hidden="true"><use class="body" href="#link-held"/><use class="top-half" href="#broken-top"/><use class="low-half" href="#broken-bottom"/><use class="crack" href="#broken-crack"/></svg>
+        <p class="when">Aug 28 · commit e809b63</p>
+        <h4>I deleted the rate limiter. That was not a fix.</h4>
+        <div class="split">
+          <div class="prose">
+            <p>All 500 test users came from one IP address, so they shared one allowance of 60 requests a minute. I ripped the limiter out and the failures went up.</p>
+            <p>It did teach me to distrust my own test. Users who failed to log in kept firing requests anyway. Another run failed 100% because the server wasn’t on.</p>
+          </div>
+          <div class="callout">
+            <p class="count"><strong>45,826</strong> failures in that run</p>
+            <div class="meter" aria-hidden="true"><span style="width:98.78%;background:var(--text-3)"></span><span style="background:var(--alarm)"></span></div>
+            <p>45,266 of them were <code class="chip">401</code> from users who never logged in. The test was mostly measuring itself.</p>
+          </div>
+        </div>
+      </article>
+
+      <div class="chapter"><h3>Reforged <span>Aug 30 – Dec 18</span></h3></div>
+
+      <article class="step">
+        <svg class="link welded" aria-hidden="true"><use class="top-half" href="#broken-top"/><use class="low-half" href="#broken-bottom"/><use class="body" href="#link-held"/><use class="weld" href="#weld"/><use class="flare" href="#weld-flare"/><use class="sparks" href="#weld-sparks"/></svg>
+        <p class="when">Aug 30 · fix 1</p>
+        <h4>Every click was waiting in line for one row</h4>
+        <div class="prose"><p>The cache worked, and redirects still took nine seconds. Each one also bumped a counter in Postgres, so 500 people opening one link all queued for the same row. Now Redis counts the click and the redirect leaves straight away.</p></div>
+        <div class="panel">
+          <div class="panel-bar"><span>app/api/redirect.py</span><span>per click</span></div>
+          <div class="panel-body">
+            <div class="pair">
+<pre class="code" tabindex="0"><span class="dim"># every cache hit, before</span>
+<span class="alarm">UPDATE</span> urls
+  <span class="alarm">SET</span> click_count = click_count + 1
+<span class="alarm">INSERT INTO</span> clicks ...
+<span class="alarm">COMMIT</span>
+→ 302</pre>
+<pre class="code" tabindex="0"><span class="dim"># every cache hit, after</span>
+<span class="ok">INCR</span>  clicks:count:y38jwpz
+<span class="ok">RPUSH</span> clicks:events:y38jwpz
+→ 302
+
+<span class="dim"># every 10 s: one batch to Postgres</span></pre>
+            </div>
+            <dl class="readout" style="--state:var(--ok)"><div><dt>run</dt><dd>14</dd></div><div><dt>req/s</dt><dd>50 → 94</dd></div><div><dt>p50</dt><dd>4.79 s</dd></div><div><dt>errors</dt><dd class="ok">0%</dd></div></dl>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <svg class="link welded" aria-hidden="true"><use class="top-half" href="#broken-top"/><use class="low-half" href="#broken-bottom"/><use class="body" href="#link-held"/><use class="weld" href="#weld"/><use class="flare" href="#weld-flare"/><use class="sparks" href="#weld-sparks"/></svg>
+        <p class="when">Aug 30 · fix 2</p>
+        <h4>500 people, 40 seats</h4>
+        <div class="split">
+          <div class="prose">
+            <p>Every route was synchronous, so each request sat on one of 40 threads until it finished. Everyone else waited for a seat.</p>
+            <p>I made the routes async and ran four workers instead of one. Five times the throughput, and a new problem: it had started dropping requests.</p>
+            <div class="files"><span>app/api/</span><span>app/database/session.py</span></div>
+          </div>
+          <div class="panel">
+            <div class="panel-bar"><span>thread pool · before</span><i class="lamp ember" aria-hidden="true"></i></div>
+            <div class="panel-body">
+              <div class="seats" role="img" aria-label="500 dots, 40 of them lit"><span style="--dot:var(--ember);--cols:4"></span><span style="--dot:#43464d;--cols:46"></span></div>
+              <p class="seats-key"><span class="ember">40 being served</span><span class="dim">460 waiting</span></p>
+              <dl class="readout" style="--state:var(--alarm)"><div><dt>run</dt><dd>15</dd></div><div><dt>req/s</dt><dd>94 → 485</dd></div><div><dt>p50</dt><dd>0.67 s</dd></div><div><dt>errors</dt><dd class="alarm">5.47%</dd></div></dl>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <svg class="spur" aria-hidden="true" width="80" height="90" viewBox="0 0 80 90"><path d="M20 4C20 44 34 50 78 50" fill="none" stroke="#9a8f81" stroke-width="3" stroke-dasharray="3 7" stroke-linecap="round"/></svg>
+        <div class="dead-end">
+          <p class="when">Aug 30 · dead end</p>
+          <div class="split">
+            <div class="prose">
+              <h4>I gave it more connections. It got worse.</h4>
+              <p>I was sure the dropped requests meant a small database pool, so I made it bigger. More errors, no extra speed. Nothing was controlling how many requests rushed in at once.</p>
+            </div>
+            <p class="worse">4.77% <span class="dim">→</span> <span class="alarm">6.13%</span> <small>errors</small></p>
+          </div>
+          <dl class="readout" style="--state:var(--alarm)"><div><dt>run</dt><dd>17</dd></div><div><dt>req/s</dt><dd>498 → 481</dd></div><div><dt>p50</dt><dd>0.63 s</dd></div><div><dt>errors</dt><dd class="alarm">6.13%</dd></div></dl>
+        </div>
+      </article>
+
+      <article class="step">
+        <svg class="link welded" aria-hidden="true"><use class="top-half" href="#broken-top"/><use class="low-half" href="#broken-bottom"/><use class="body" href="#link-held"/><use class="weld" href="#weld"/><use class="flare" href="#weld-flare"/><use class="sparks" href="#weld-sparks"/></svg>
+        <p class="when">Aug 30 · fix 3</p>
+        <h4>Make them queue, don’t drop them</h4>
+        <div class="split">
+          <div class="prose">
+            <p>Each worker takes 40 requests at a time and the rest wait their turn. Nobody hangs for 30 seconds hoping for a database connection.</p>
+            <p>It cost some speed and I took that trade. A slow redirect still gets you there. I ran it twice to be sure: 97,778 requests, none failed.</p>
+            <div class="files"><span>app/middleware/concurrency.py</span></div>
+          </div>
+          <div class="panel">
+            <div class="panel-bar"><span>app/database/config.py</span><i class="lamp ok" aria-hidden="true"></i></div>
+            <div class="panel-body">
+<pre class="code" tabindex="0"><span class="dim"># per worker</span>
+max_concurrent_requests = <span class="ember">40</span>
+concurrency_timeout     = <span class="ember">5</span>   <span class="dim"># seconds in the queue</span>
+pool_size               = <span class="ember">20</span>
+pool_timeout            = <span class="ember">5</span>   <span class="dim"># was 30</span></pre>
+              <dl class="readout" style="--state:var(--ok)"><div><dt>run</dt><dd>18</dd></div><div><dt>req/s</dt><dd>481 → 406</dd></div><div><dt>p50</dt><dd>0.84 s</dd></div><div><dt>errors</dt><dd class="ok">0%</dd></div></dl>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <svg class="link welded" aria-hidden="true"><use class="top-half" href="#broken-top"/><use class="low-half" href="#broken-bottom"/><use class="body" href="#link-held"/><use class="weld" href="#weld"/><use class="flare" href="#weld-flare"/><use class="sparks" href="#weld-sparks"/></svg>
+        <p class="when">Dec 18 · fix 4</p>
+        <h4>The rate limiter came back, done properly</h4>
+        <div class="split">
+          <div class="prose">
+            <p>The count lives in Redis, so all four workers share it. Logged-in people are counted by account, everyone else by IP. Load tests turn it off with a setting, not by deleting code.</p>
+            <dl class="rates">
+              <div><dt>Login and sign-up, per IP</dt><dd>20 / min</dd></div>
+              <div><dt>API, per account</dt><dd>120 / min</dd></div>
+              <div><dt>Redirects, per IP</dt><dd>6,000 / min</dd></div>
+            </dl>
+          </div>
+          <div class="panel">
+            <div class="panel-bar"><span>app/middleware/rate_limit.py</span><span>lua</span></div>
+            <div class="panel-body">
+<pre class="code" tabindex="0"><span class="info">local</span> c = redis.call(<span class="ok">'INCR'</span>, KEYS[1])
+<span class="info">if</span> c == 1 <span class="info">then</span> redis.call(<span class="ok">'EXPIRE'</span>, KEYS[1], ARGV[1]) <span class="info">end</span>
+<span class="info">return</span> {c, redis.call(<span class="ok">'TTL'</span>, KEYS[1])}</pre>
+              <dl class="readout" style="--state:var(--ok)"><div><dt>run</dt><dd>20</dd></div><div><dt>req/s</dt><dd>439</dd></div><div><dt>p50</dt><dd>0.78 s</dd></div><div><dt>errors</dt><dd class="ok">0%</dd></div></dl>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <svg class="link welded" aria-hidden="true"><use class="top-half" href="#broken-top"/><use class="low-half" href="#broken-bottom"/><use class="body" href="#link-held"/><use class="weld" href="#weld"/><use class="flare" href="#weld-flare"/><use class="sparks" href="#weld-sparks"/></svg>
+        <p class="when">Dec 18 · fix 5</p>
+        <h4>One trip to Redis, not two</h4>
+        <div class="split">
+          <div class="prose"><p>Finding the link and counting the click were separate calls, and together they were about half the work of a redirect. One small script now does both.</p></div>
+          <div class="aside">
+            <div class="panel">
+              <div class="panel-bar"><span>app/cache/click_buffer.py</span><span>lua, shortened</span></div>
+              <div class="panel-body">
+<pre class="code" tabindex="0"><span class="info">local</span> cached = redis.call(<span class="ok">'GET'</span>, KEYS[1])
+<span class="dim">-- active link, no expiry? count it here</span>
+redis.call(<span class="ok">'INCR'</span>, KEYS[2])
+redis.call(<span class="ok">'RPUSH'</span>, KEYS[3], click)</pre>
+                <dl class="readout" style="--state:var(--ok)"><div><dt>run</dt><dd>22</dd></div><div><dt>req/s</dt><dd>439 → 493</dd></div><div><dt>p50</dt><dd>0.62 s</dd></div><div><dt>errors</dt><dd class="ok">0.01%</dd></div></dl>
+              </div>
+            </div>
+            <p class="note">7 of 59,192 requests gave up waiting in the queue. That makes the queue the next weak link.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <svg class="link welded" aria-hidden="true"><use class="top-half" href="#broken-top"/><use class="low-half" href="#broken-bottom"/><use class="body" href="#link-held"/><use class="weld" href="#weld"/><use class="flare" href="#weld-flare"/><use class="sparks" href="#weld-sparks"/></svg>
+        <p class="when">Dec 18 · fix 6</p>
+        <h4>The errors pointed at Redis. Redis was fine.</h4>
+        <div class="split">
+          <div class="prose">
+            <p>The queue was adding an extra task to every request, so I rewrote it without one. Speed went up, and so did the errors. Some were timeouts reading from Redis.</p>
+            <p>Redis was healthy. My own workers were so busy that some replies sat unread for over five seconds. The real problem was how much work each redirect made them do.</p>
+            <div class="files"><span>app/middleware/concurrency.py</span><span>migrations/env.py</span></div>
+          </div>
+          <div class="panel">
+            <div class="panel-bar"><span>redis slowlog</span><i class="lamp ok" aria-hidden="true"></i></div>
+            <div class="panel-body">
+              <p class="count"><strong>22</strong> slow commands out of 1.66 million</p>
+              <p class="small">The slowest took 21 ms. The workers were at 420% CPU, which is all four of them flat out.</p>
+              <dl class="readout" style="--state:var(--ok)"><div><dt>run</dt><dd>28</dd></div><div><dt>req/s</dt><dd>493 → 597</dd></div><div><dt>p50</dt><dd>0.42 s</dd></div><div><dt>errors</dt><dd class="ok">0.45%</dd></div></dl>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <svg class="link welded" aria-hidden="true"><use class="top-half" href="#broken-top"/><use class="low-half" href="#broken-bottom"/><use class="body" href="#link-held"/><use class="weld" href="#weld"/><use class="flare" href="#weld-flare"/><use class="sparks" href="#weld-sparks"/></svg>
+        <p class="when">Dec 18 · fix 7</p>
+        <h4>Two lines I should have had from the start</h4>
+        <div class="split">
+          <div class="prose">
+            <p>Uvicorn was running on its slow defaults because the faster event loop and HTTP parser were never installed. Adding them made it over 20% faster without touching the app.</p>
+            <p>Then two smaller cuts took it to 813: my own lightweight metrics, and no database session unless a redirect needs one.</p>
+            <div class="files"><span>app/middleware/metrics.py</span><span>app/api/redirect.py</span></div>
+          </div>
+          <div class="panel">
+            <div class="panel-bar"><span>requirements.txt</span><i class="lamp ok" aria-hidden="true"></i></div>
+            <div class="panel-body">
+<pre class="code" tabindex="0"><span class="ok">+ uvloop==0.24.0</span>
+<span class="ok">+ httptools==0.9.0</span></pre>
+              <dl class="readout" style="--state:var(--ok)"><div><dt>run</dt><dd>33</dd></div><div><dt>req/s</dt><dd>597 → 723</dd></div><div><dt>p50</dt><dd>0.31 s</dd></div><div><dt>errors</dt><dd class="ok">0.81%</dd></div></dl>
+            </div>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <svg class="link welded" aria-hidden="true"><use class="top-half" href="#broken-top"/><use class="low-half" href="#broken-bottom"/><use class="body" href="#link-held"/><use class="weld" href="#weld"/><use class="flare" href="#weld-flare"/><use class="sparks" href="#weld-sparks"/></svg>
+        <p class="when">Dec 18 · fix 8</p>
+        <h4>Past 1,000, by doing less</h4>
+        <div class="split">
+          <div class="prose">
+            <p>A cached link needs one lookup and one reply. FastAPI was doing its full routine around that every time. Now a small fast path answers first, and anything unusual still goes the normal way.</p>
+            <p>All three runs passed 1,000 requests a second. Turning the rate limiter on costs about 20% of that, because it’s a second trip to Redis.</p>
+            <div class="files"><span>app/middleware/redirect_fast_path.py</span></div>
+          </div>
+          <div class="aside">
+            <div class="panel">
+              <div class="panel-bar"><span>GET /y38jwpz</span><i class="lamp ok" aria-hidden="true"></i></div>
+              <div class="panel-body">
+                <dl class="rates">
+                  <div><dt>Cached, active, no expiry</dt><dd class="ok">fast path → 302</dd></div>
+                  <div><dt>Not cached yet</dt><dd>FastAPI route</dd></div>
+                  <div><dt>Has an expiry, or switched off</dt><dd>FastAPI route</dd></div>
+                  <div><dt>Redis not answering</dt><dd>FastAPI route</dd></div>
+                </dl>
+                <dl class="readout" style="--state:var(--ok)"><div><dt>run</dt><dd>42</dd></div><div><dt>req/s</dt><dd>813 → 1,225</dd></div><div><dt>p50</dt><dd>0.12 s</dd></div><div><dt>errors</dt><dd class="ok">0.19%</dd></div></dl>
+              </div>
+            </div>
+            <p class="note">With the limiter on, two runs gave 1,012 and 956.</p>
+          </div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<!-- Small repairs -->
+<section class="section band" id="repairs">
+  <div class="wrap">
+    <div class="rail">Small repairs <span>9 repairs</span></div>
+    <div class="section-head">
+      <h2>The ones the benchmark never noticed.</h2>
+      <p>None of these show up as a faster number. They were bugs, or traps waiting for later.</p>
+    </div>
+    <ul class="repairs">
+      <li>
+        <svg aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="M11 6.5V11l3 2"/></svg>
+        <h3>Expired links kept working</h3>
+        <p>The cached copy left out the expiry date, so a dead link could redirect for five more minutes. Expiry is now cached and checked on every hit, with a <code class="chip">410</code>.</p>
+        <div class="where"><b>app/api/redirect.py</b>up to 300 s late</div>
+      </li>
+      <li>
+        <svg aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="10" r="6.5"/><path d="m15 15 4 4M7.5 10h5"/></svg>
+        <h3>Made-up links hit the database</h3>
+        <p>A <code class="chip">404</code> was never remembered, so every bad code was a fresh query. Now “not found” is cached too.</p>
+        <div class="where"><b>app/api/redirect.py</b>ttl 60 s</div>
+      </li>
+      <li>
+        <svg aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="14.5" r="4"/><path d="m10.5 11.5 8-8M15 7l3 3"/></svg>
+        <h3>Login checks held a connection</h3>
+        <p>They shared a session with the whole request. Now the check opens its own, reads one row and closes it.</p>
+        <div class="where"><b>app/auth/dependencies.py</b>short session</div>
+      </li>
+      <li>
+        <svg aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h5c4 0 4-6 8-6h3M8 11c4 0 4 6 8 6h3"/></svg>
+        <h3>Saving clicks fought live traffic</h3>
+        <p>The background worker drew from the same database pool as everyone else. It has its own now.</p>
+        <div class="where"><b>app/cache/flush_worker.py</b>pool of 2</div>
+      </li>
+      <li>
+        <svg aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h14M4 11h9M4 17h5"/></svg>
+        <h3>Click reports had half an index</h3>
+        <p>Only the link was indexed, not the date. One index now covers both.</p>
+        <div class="where"><b>migrations/versions/</b>url_id, clicked_at</div>
+      </li>
+      <li>
+        <svg aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="11" cy="5.5" rx="7" ry="2.8"/><path d="M4 5.5v11c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8v-11M4 11c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8"/></svg>
+        <h3>Tables appeared outside migrations</h3>
+        <p>The app ran <code class="chip">create_all()</code> on startup. Alembic is in charge now.</p>
+        <div class="where"><b>app/database/bootstrap.py</b>upgrade head</div>
+      </li>
+      <li>
+        <svg aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M18 9A7.5 7.5 0 0 0 4.6 7M4 13a7.5 7.5 0 0 0 13.4 2M4.5 3v4h4M17.5 19v-4h-4"/></svg>
+        <h3>CI broke on a fresh database</h3>
+        <p>Migrations assumed old tables and columns were there. <code class="chip">IF EXISTS</code> and <code class="chip">IF NOT EXISTS</code> sorted it.</p>
+        <div class="where"><b>migrations/versions/</b>3 commits, 7 minutes</div>
+      </li>
+      <li>
+        <svg aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h14v14H4zM7.5 8.5h7M7.5 12h3M13 14l3-3M16 14l-3-3"/></svg>
+        <h3>The app went quiet after startup</h3>
+        <p>Running migrations switched off every app logger, so overload warnings and Redis errors never reached the logs. One setting brought them back.</p>
+        <div class="where"><b>migrations/env.py</b>loggers kept on</div>
+      </li>
+      <li>
+        <svg aria-hidden="true" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3.5 19 18H3zM11 9v4M11 15.6v.1"/></svg>
+        <h3>Overload looked like a crash</h3>
+        <p>A Redis timeout came back as a <code class="chip">500</code>. It’s now a <code class="chip">503</code> that says when to try again.</p>
+        <div class="where"><b>app/middleware/error_handlers.py</b>retry after 1 s</div>
+      </li>
+    </ul>
+  </div>
+</section>
+
+<!-- Architecture -->
+<section class="section" id="how">
+  <div class="wrap">
+    <div class="rail">Architecture <span>6 steps</span></div>
+    <div class="section-head">
+      <h2>One click, end to end.</h2>
+      <p>This is a cached link, the usual case. Everything inside the dashed line is the app. The orange path is what someone waits for. The blue path happens after they’ve gone.</p>
+    </div>
+
+    <div class="diagram">
+      <svg viewBox="0 0 1080 392" role="img" aria-label="A visitor's request goes through a queue, a rate limit check in Redis, and a fast path that finds the link and counts the click in Redis, then a 302 goes back. Separately, every ten seconds a flush worker moves clicks from Redis to Postgres.">
+        <defs>
+          <marker id="tip" orient="auto" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 4 2 0 4z" fill="#ee7d45"/></marker>
+          <marker id="tip-ok" orient="auto" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 4 2 0 4z" fill="#74b88a"/></marker>
+          <marker id="tip-info" orient="auto" markerWidth="5" markerHeight="5" refX="3" refY="2" overflow="visible"><path d="M0 0 4 2 0 4z" fill="#85a9de"/></marker>
+        </defs>
+        <rect x="196.5" y="20.5" width="607" height="351" rx="4" fill="#ee7d45" fill-opacity=".06" stroke="#ee7d45" stroke-dasharray="4 3"/>
+        <text class="start" x="212" y="44" style="fill:#ffa676">LINK FORGE · 4 UVICORN WORKERS</text>
+
+        <g class="wire" stroke="#ee7d45"><path d="M140 146H217" marker-end="url(#tip)"/><path d="M364 146H417" marker-end="url(#tip)"/><path d="M564 146H629" marker-end="url(#tip)"/><path d="M492 108V72H960V105" marker-end="url(#tip)"/><path d="M776 146H857" marker-end="url(#tip)"/></g>
+        <path class="wire" stroke="#74b88a" d="M704 184V232H70V187" marker-end="url(#tip-ok)"/>
+        <g class="wire" stroke="#85a9de" stroke-dasharray="6 6"><path d="M890 184V308H779" marker-end="url(#tip-info)"/><path d="M776 334H929" marker-end="url(#tip-info)"/></g>
+
+        <rect class="box" x=".5" y="108.5" width="139" height="75" rx="4"/><text class="name" x="70" y="141">VISITOR</text><text x="70" y="160">GET /y38jwpz</text>
+        <rect class="box" x="220.5" y="108.5" width="143" height="75" rx="4"/><text class="name" x="292" y="132">QUEUE</text><text x="292" y="151">40 per worker</text><text x="292" y="169">waits up to 5 s</text>
+        <rect class="box" x="420.5" y="108.5" width="143" height="75" rx="4"/><text class="name" x="492" y="132">RATE LIMIT</text><text x="492" y="151">6,000 a minute</text><text x="492" y="169">per IP</text>
+        <rect class="box-hot" x="632.5" y="108.5" width="143" height="75" rx="4"/><text class="name" x="704" y="132">FAST PATH</text><text x="704" y="151">find + count</text><text x="704" y="169">in one script</text>
+        <rect class="box-hot" x="860.5" y="108.5" width="199" height="75" rx="4"/><text class="name" x="960" y="132">REDIS 7</text><text x="960" y="151">links · clicks · limits</text><text x="960" y="169">link ttl 300 s</text>
+        <rect class="box" x="632.5" y="284.5" width="143" height="75" rx="4"/><text class="name" x="704" y="317">FLUSH WORKER</text><text x="704" y="336">one per process</text>
+        <rect class="box" x="932.5" y="284.5" width="147" height="75" rx="4"/><text class="name" x="1006" y="308">POSTGRES 15</text><text x="1006" y="327">users · urls</text><text x="1006" y="345">clicks</text>
+
+        <g class="badge"><circle cx="178" cy="146" r="10"/><circle cx="726" cy="72" r="10"/><circle cx="818" cy="146" r="10"/><circle cx="300" cy="232" r="10"/><circle cx="833" cy="308" r="10"/><circle cx="854" cy="334" r="10"/></g>
+        <text class="num" x="178" y="150">1</text><text class="num" x="726" y="76">2</text><text class="num" x="818" y="150">3</text><text class="num" x="300" y="236">4</text><text class="num" x="833" y="312">5</text><text class="num" x="854" y="338">6</text>
+        <text class="start" x="330" y="254" style="fill:#74b88a">302, Postgres never touched</text>
+        <text class="start" x="900" y="244" style="fill:#85a9de">every 10 s</text>
+      </svg>
+    </div>
+
+    <ol class="steps">
+      <li><h3>Take a slot</h3><p>Each worker serves 40 requests at once. No slot within five seconds gets a <code class="chip">503</code>.</p></li>
+      <li><h3>Check the limit</h3><p>One atomic script in Redis counts the request, so every worker sees the same number.</p></li>
+      <li><h3>Find and count</h3><p>One Redis call finds the link and counts the click, without going through FastAPI. A link that isn’t cached takes the normal route, is read from Postgres, then kept for five minutes.</p></li>
+      <li><h3>Send them on</h3><p>A <code class="chip">302</code> goes back. For a cached link, Postgres was never part of the wait.</p></li>
+      <li><h3>Drain the counts</h3><p>Every ten seconds a background worker collects the clicks waiting in Redis.</p></li>
+      <li><h3>Write one batch</h3><p>Thousands of clicks become one update per link, plus the click details for reports.</p></li>
+    </ol>
+    <p class="callout"><b class="alarm">When it goes wrong:</b> over the limit gets a <code class="chip">429</code> with <code class="chip">Retry-After</code>, an expired or switched-off link gets a <code class="chip">410</code>, and an unknown one gets a <code class="chip">404</code> that’s remembered for 60 seconds. If the limiter can’t reach Redis it lets people through, but a redirect that can’t reach it gets a <code class="chip">503</code>.</p>
+  </div>
+</section>
+
+<!-- Next -->
+<section class="section band" id="next">
+  <div class="wrap">
+    <div class="rail">Still on the bench <span>2 of 3 goals met</span></div>
+    <div class="section-head">
+      <h2>Two goals met. One to go.</h2>
+      <p>It handles the load now, but the slowest redirects still take three times longer than I want. The white mark on each gauge is the goal.</p>
+    </div>
+    <div class="gauges">
+      <div class="panel gauge" style="--state:var(--ok);--value:81.7%;--goal:66.7%">
+        <h3>Requests per second <span><i class="lamp" aria-hidden="true"></i>met</span></h3><strong>1,225</strong><div class="dial" aria-hidden="true"></div><p>goal 1,000 or more</p>
+      </div>
+      <div class="panel gauge" style="--state:var(--alarm);--value:61%;--goal:20%">
+        <h3>Slowest 5% take over <span><i class="lamp" aria-hidden="true"></i>not yet</span></h3><strong>305 ms</strong><div class="dial" aria-hidden="true"></div><p>goal under 100 ms</p>
+      </div>
+      <div class="panel gauge" style="--state:var(--ok);--value:12.7%;--goal:66.7%">
+        <h3>Errors <span><i class="lamp" aria-hidden="true"></i>met</span></h3><strong>0.19%</strong><div class="dial" aria-hidden="true"></div><p>goal under 1%</p>
+      </div>
+    </div>
+    <p class="note">Run 42, with the rate limiter off. Switched on, it lands right around 1,000 and the slowest 5% take over 400 ms.</p>
+    <ul class="next">
+      <li><div><h3>Fold the rate limiter into the same script</h3><p>It’s still a second trip to Redis on every redirect. One script can check the limit, find the link and count the click.</p></div></li>
+      <li><div><h3>Bring down the slowest redirects</h3><p>Next I’ll tune how many workers there are and how many requests each one takes at once.</p></div></li>
+      <li><div><h3>Password hashing off the main path</h3><p>The fifth weak link from August. Each login still ties up a worker while it hashes.</p></div></li>
+    </ul>
+  </div>
+</section>
+
+<!-- Run it -->
+<section class="section" id="run">
+  <div class="wrap">
+    <div class="rail">Run it <span>5 services</span></div>
+    <div class="section-head">
+      <h2>Run it and try to break it.</h2>
+      <p>You need Docker and nothing else. Five containers come up together.</p>
+    </div>
+    <div class="install">
+      <div>
+        <div class="panel">
+          <div class="panel-bar"><span>bash</span><button class="copy" type="button" data-copy="install-cmd" aria-live="polite">Copy</button></div>
+          <div class="panel-body">
+<pre class="code" id="install-cmd" tabindex="0"><span class="ember">git</span> clone https://github.com/inwrongplannet/link-forge.git
+<span class="ember">cd</span> link-forge
+<span class="ember">docker</span> compose up --build -d</pre>
+          </div>
+        </div>
+        <p class="note">Load testing it yourself? Set the three <code class="chip">RATE_LIMIT_*</code> variables to <code class="chip">0</code> first, or you’ll meet fix 4.</p>
+      </div>
+      <ul class="ports">
+        <li><i class="lamp ok" aria-hidden="true"></i>API <code>:8080</code></li>
+        <li><i class="lamp ok" aria-hidden="true"></i>Swagger docs <code>:8080/docs</code></li>
+        <li><i class="lamp dim" aria-hidden="true"></i>Postgres 15 <code>:5433</code></li>
+        <li><i class="lamp dim" aria-hidden="true"></i>Redis 7 <code>:6380</code></li>
+        <li><i class="lamp info" aria-hidden="true"></i>Prometheus <code>:9090</code></li>
+        <li><i class="lamp info" aria-hidden="true"></i>Grafana <code>:3001</code></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <a class="brand" href="#main"><img src="favicon.svg" alt="" width="28" height="28">Link Forge</a>
+      <p>A URL shortener built with FastAPI, Redis and Postgres, and load-tested until it stopped falling over.</p>
+    </div>
+    <nav aria-label="Footer">
+      <a href="#journey">Journey</a><a href="https://github.com/inwrongplannet/link-forge">Source</a>
+      <a href="#repairs">Small repairs</a><a href="https://github.com/inwrongplannet/link-forge/blob/main/loadtests/RESULTS.md">Test results</a>
+      <a href="#how">Architecture</a><a href="https://github.com/inwrongplannet/link-forge/tree/main/docs">Docs</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
