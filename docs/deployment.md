@@ -16,7 +16,7 @@ This document covers how to deploy and run Link Forge in various environments.
 
 ```bash
 # Clone and enter the project
-git clone https://github.com/Abhishek-M-29/link-forge.git
+git clone https://github.com/inwrongplannet/link-forge.git
 cd link-forge
 
 # Create and activate virtual environment

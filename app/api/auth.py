@@ -1,15 +1,21 @@
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select, or_
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.database.session import get_async_db
-from app.models.user import User
-from app.schemas.auth import RegisterRequest, LoginRequest, TokenResponse, RefreshRequest
-from app.auth.password import hash_password, verify_password
 from app.auth.jwt import create_access_token, create_refresh_token, decode_token
+from app.auth.password import hash_password, verify_password
+from app.database.session import get_async_db
+from app.middleware.rate_limit import rate_limit
+from app.models.user import User
+from app.schemas.auth import (
+    LoginRequest,
+    RefreshRequest,
+    RegisterRequest,
+    TokenResponse,
+)
 
-router = APIRouter(prefix="/api/v1/auth", tags=["auth"])
+router = APIRouter(prefix="/api/v1/auth", tags=["auth"], dependencies=[Depends(rate_limit("auth", "rate_limit_auth_per_minute"))])
 
 @router.post("/register", status_code=status.HTTP_201_CREATED)
 async def register(payload: RegisterRequest, db: AsyncSession = Depends(get_async_db)):

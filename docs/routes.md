@@ -268,7 +268,7 @@ Readiness probe. Checks PostgreSQL and Redis connectivity.
 
 ### `GET /metrics`
 
-Prometheus-compatible metrics endpoint. Exposed automatically by `prometheus-fastapi-instrumentator`.
+Prometheus-compatible metrics endpoint. Served by `app/middleware/metrics.py` (prometheus-client).
 
 Includes:
 - HTTP request count, latency histograms (by method, path, status)

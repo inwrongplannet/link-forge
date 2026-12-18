@@ -1,13 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select, func
+from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.database.session import get_async_db
+
 from app.auth.dependencies import get_current_user
-from app.models.url import Url
+from app.database.session import get_async_db
+from app.middleware.rate_limit import rate_limit
 from app.models.click import Click
+from app.models.url import Url
 from app.schemas.analytics import AnalyticsSummary, DailyClicks
 
-router = APIRouter(prefix="/api/v1/urls", tags=["analytics"])
+router = APIRouter(prefix="/api/v1/urls", tags=["analytics"], dependencies=[Depends(rate_limit("api", "rate_limit_api_per_minute"))])
 
 @router.get("/{url_id}/analytics", response_model=AnalyticsSummary)
 async def get_analytics(url_id: str, current_user=Depends(get_current_user), db: AsyncSession = Depends(get_async_db)):

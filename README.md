@@ -8,7 +8,7 @@ Link Forge is a robust, production-ready URL shortener API built with FastAPI. I
 - **Analytics:** Track click counts, referrers, and device types.
 - **Authentication:** Secure endpoints using JWT access and refresh tokens.
 - **High Performance:** Uses Redis for Cache-Aside to serve redirects blisteringly fast without hitting the database.
-- **Rate Limiting:** Protects the API from abuse and scraping using SlowAPI.
+- **Rate Limiting:** Redis-backed fixed-window limits shared across workers: auth endpoints per IP, API per user, redirects per IP. Returns `429` with `Retry-After` and `X-RateLimit-*` headers. Configure with `RATE_LIMIT_AUTH_PER_MINUTE`, `RATE_LIMIT_API_PER_MINUTE`, `RATE_LIMIT_REDIRECT_PER_MINUTE` (`0` disables).
 - **Containerized:** Fully reproducible Docker environment for easy deployments.
 - **Automated Testing:** Comprehensive unit and integration testing suite utilizing nested transaction rollbacks.
 
@@ -27,7 +27,7 @@ Link Forge is a robust, production-ready URL shortener API built with FastAPI. I
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/Abhishek-M-29/link-forge.git
+   git clone https://github.com/inwrongplannet/link-forge.git
    cd link-forge
    ```
 
@@ -92,10 +92,10 @@ The easiest way to get the application running is via Docker Compose, which spin
 
 ## Load Testing
 
-Start the Docker environment before running either load test:
+Start the Docker environment with rate limits disabled (all traffic comes from one IP) before running either load test:
 
 ```bash
-docker compose up --build -d
+RATE_LIMIT_AUTH_PER_MINUTE=0 RATE_LIMIT_API_PER_MINUTE=0 RATE_LIMIT_REDIRECT_PER_MINUTE=0 docker compose up --build -d
 ```
 
 ### k6 Redirect Test

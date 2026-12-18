@@ -1,10 +1,5 @@
-import requests
 import jwt
-import time
 import uuid
-
-BASE_URL = "http://127.0.0.1:8000"
-API_URL = f"{BASE_URL}/api/v1"
 
 def test_flow(client):
     uid = uuid.uuid4().hex[:8]

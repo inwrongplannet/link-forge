@@ -141,3 +141,65 @@ async def drain_click_buffer_async(
     except aioredis.RedisError:
         logger.exception("Failed to drain click buffer for %s", short_code)
         return 0, []
+
+
+# --- Single-round-trip redirect lookup + click buffering -----------------------
+#
+# On a cache hit the redirect used to cost two Redis round trips: GET the cached
+# URL, then a MULTI/EXEC pipeline (INCR + RPUSH) to buffer the click. This Lua
+# script does both atomically in one call. It only buffers when the cached link
+# is active and has no expiry; anything else is returned untouched so the Python
+# caller applies the 404/410/expiry rules and buffers the click itself.
+
+_HIT_AND_BUFFER_LUA = """
+local cached = redis.call('GET', KEYS[1])
+if not cached then return {false, 0} end
+if cached == ARGV[6] then return {cached, 0} end
+local data = cjson.decode(cached)
+if data['is_active'] == false or (data['expires_at'] ~= nil and data['expires_at'] ~= cjson.null) then
+  return {cached, 0}
+end
+local function nn(v) if v == '' then return cjson.null end return v end
+redis.call('INCR', KEYS[2])
+redis.call('RPUSH', KEYS[3], cjson.encode({
+  url_id = data['id'], ip_address = nn(ARGV[1]), browser = ARGV[2],
+  device = ARGV[3], referrer = nn(ARGV[4]), clicked_at = ARGV[5],
+}))
+return {cached, 1}
+"""
+
+_script_cache: tuple | None = None
+
+
+def _hit_script(r: aioredis.Redis):
+    global _script_cache
+    if _script_cache is None or _script_cache[0] is not r:
+        _script_cache = (r, r.register_script(_HIT_AND_BUFFER_LUA))
+    return _script_cache[1]
+
+
+async def lookup_and_buffer_click_async(
+    r: aioredis.Redis,
+    short_code: str,
+    miss_sentinel: str,
+    ip_address: str | None,
+    browser: str,
+    device: str,
+    referrer: str | None,
+) -> tuple[str | None, bool]:
+    """GET the cached URL and, if it is a plain active link, buffer the click.
+
+    Returns ``(cached_value_or_None, click_was_buffered)``.
+    """
+    cached, buffered = await _hit_script(r)(
+        keys=[f"url:{short_code}", f"clicks:count:{short_code}", f"clicks:events:{short_code}"],
+        args=[
+            ip_address or "",
+            browser,
+            device,
+            referrer or "",
+            datetime.now(timezone.utc).isoformat(),
+            miss_sentinel,
+        ],
+    )
+    return (cached or None), bool(buffered)

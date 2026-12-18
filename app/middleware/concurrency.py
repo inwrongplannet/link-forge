@@ -10,9 +10,8 @@ import logging
 import time
 
 from prometheus_client import Counter, Gauge
-from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
-from starlette.requests import Request
 from starlette.responses import JSONResponse
+from starlette.types import ASGIApp, Receive, Scope, Send
 
 logger = logging.getLogger(__name__)
 
@@ -30,43 +29,45 @@ queue_wait_seconds = Counter(
 )
 
 
-class ConcurrencyLimiterMiddleware(BaseHTTPMiddleware):
-    def __init__(self, app, max_concurrent: int = 40, timeout: float = 5.0):
-        super().__init__(app)
+class ConcurrencyLimiterMiddleware:
+    """Pure ASGI implementation (no BaseHTTPMiddleware): no extra task, queue or
+    response wrapping per request, which is what made the old version costly."""
+
+    _UNGATED = frozenset({"/health", "/metrics"})
+
+    def __init__(self, app: ASGIApp, max_concurrent: int = 40, timeout: float = 5.0):
+        self.app = app
         self.semaphore = asyncio.Semaphore(max_concurrent)
         self.timeout = timeout
         self.max_concurrent = max_concurrent
 
-    async def dispatch(
-        self, request: Request, call_next: RequestResponseEndpoint
-    ):
-        # Liveness probe should never be gated
-        if request.url.path in ("/health", "/metrics"):
-            return await call_next(request)
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http" or scope["path"] in self._UNGATED:
+            await self.app(scope, receive, send)
+            return
 
         start = time.monotonic()
         try:
-            async with asyncio.timeout(self.timeout):
-                async with self.semaphore:
-                    wait_time = time.monotonic() - start
-                    queue_wait_seconds.inc(wait_time)
-                    in_flight.inc()
-                    try:
-                        return await call_next(request)
-                    finally:
-                        in_flight.dec()
-        except TimeoutError:
+            await asyncio.wait_for(self.semaphore.acquire(), timeout=self.timeout)
+        except asyncio.TimeoutError:
             rejected_total.inc()
             logger.warning(
                 "Concurrency limit reached (%d in-flight); returning 503 for %s %s",
                 self.max_concurrent,
-                request.method,
-                request.url.path,
+                scope["method"],
+                scope["path"],
             )
-            return JSONResponse(
+            response = JSONResponse(
                 status_code=503,
-                content={
-                    "error": "pool_exhausted",
-                    "message": "Server is at capacity, retry later.",
-                },
+                content={"error": "pool_exhausted", "message": "Server is at capacity, retry later."},
             )
+            await response(scope, receive, send)
+            return
+
+        queue_wait_seconds.inc(time.monotonic() - start)
+        in_flight.inc()
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            in_flight.dec()
+            self.semaphore.release()

@@ -3,6 +3,7 @@ import logging
 from fastapi import FastAPI, Request, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from redis.exceptions import RedisError
 from sqlalchemy.exc import SQLAlchemyError
 
 
@@ -32,6 +33,19 @@ def register_exception_handlers(app: FastAPI) -> None:
             error="database_error",
             message="An internal database error occurred.",
         )
+
+    @app.exception_handler(RedisError)
+    async def handle_redis_error(request: Request, exc: RedisError) -> JSONResponse:
+        # Redis timeouts mean the worker is saturated or Redis is down: tell the
+        # client to retry (503) instead of reporting a server bug (500).
+        logger.warning("Redis error on %s %s: %r", request.method, request.url.path, exc)
+        response = _error_response(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            error="cache_unavailable",
+            message="Service is temporarily overloaded, retry shortly.",
+        )
+        response.headers["Retry-After"] = "1"
+        return response
 
     @app.exception_handler(Exception)
     async def handle_general_exception(_: Request, exc: Exception) -> JSONResponse:
