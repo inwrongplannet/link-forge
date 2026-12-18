@@ -21,6 +21,8 @@ FastAPI auto-generates interactive API docs:
 
 Prefix: `/api/v1/auth`
 
+**Rate Limit:** 20 requests per minute per IP, shared by these endpoints.
+
 ### `POST /api/v1/auth/register`
 
 Register a new user account.
@@ -39,6 +41,7 @@ Register a new user account.
 |---|---|
 | `201 Created` | User created successfully. Returns `{id, username, email}`. |
 | `409 Conflict` | Email or username already registered. |
+| `503 Service Unavailable` | Too many sign-ups at once. Retry after the time in `Retry-After`. |
 | `422 Unprocessable Entity` | Validation error (e.g., password too short). |
 
 ---
@@ -60,6 +63,7 @@ Authenticate and receive JWT tokens.
 |---|---|
 | `200 OK` | Returns `{access_token, refresh_token, token_type}`. |
 | `401 Unauthorized` | Invalid email or password. |
+| `503 Service Unavailable` | Too many sign-ins at once. Retry after the time in `Retry-After`. |
 
 ---
 
@@ -92,7 +96,7 @@ Prefix: `/api/v1/urls`
 
 Create a new shortened URL.
 
-**Rate Limit:** 10 requests per minute per IP.
+**Rate Limit:** 120 requests per minute per user, shared by all `/api/v1/urls` endpoints.
 
 **Request Body:**
 ```json
@@ -202,6 +206,7 @@ Redirect to the original URL. This is the public-facing endpoint — **no authen
 | `302 Found` | Redirects to the original URL via `Location` header. |
 | `404 Not Found` | Short code does not exist. |
 | `410 Gone` | URL has been deactivated or has expired. |
+| `429 Too Many Requests` | Over 6,000 redirects per minute from one IP. |
 
 **Side Effects:**
 - Buffers click data in Redis (INCR counter + RPUSH event details) — no synchronous DB writes.

@@ -4,36 +4,30 @@ Link Forge uses **PostgreSQL 15** as its primary data store, accessed via **SQLA
 
 ## Connection Configuration
 
-Database configuration is managed through `app/database/config.py` using `pydantic-settings`.
-
-### Settings Class
-
-```python
-class Settings(BaseSettings):
-    database_url: str = "postgresql+psycopg://abhishek:user1234@127.0.0.1:5432/link_forge"
-    redis_url: str = "redis://localhost:6379/0"
-    rate_limit_per_minute: int = 60
-    base_url: str = "http://localhost:8000"
-    jwt_secret_key: str = "supersecretkey_please_change_in_production"
-    jwt_algorithm: str = "HS256"
-    access_token_expire_minutes: int = 15
-    refresh_token_expire_days: int = 7
-```
-
-Settings are loaded from environment variables and `.env` file (via `SettingsConfigDict`).
+Database configuration is managed through the `Settings` class in `app/database/config.py`, using `pydantic-settings`. Values come from environment variables or a `.env` file ([`.env.example`](../.env.example) is a starting point).
 
 ### Environment Variables
 
 | Variable | Description | Default |
 |---|---|---|
-| `DATABASE_URL` | PostgreSQL connection string | `postgresql+psycopg://link_forge_user:password123@127.0.0.1:5433/link_forge` |
-| `REDIS_URL` | Redis connection string | `redis://localhost:6380/0` |
-| `RATE_LIMIT_PER_MINUTE` | Global rate limit | `60` |
-| `BASE_URL` | Public base URL for short links | `http://localhost:8000` |
-| `JWT_SECRET_KEY` | Secret key for JWT signing | `supersecretkey_please_change_in_production` |
+| `DATABASE_URL` | PostgreSQL connection string | A local development database |
+| `REDIS_URL` | Redis connection string | `redis://localhost:6379/0` |
+| `BASE_URL` | Public base URL for short links | `http://localhost:8000` (`8080` in Docker Compose) |
+| `JWT_SECRET` | Secret key for JWT signing. `JWT_SECRET_KEY` also works. **Always set it**, because the default is public. | A placeholder |
 | `JWT_ALGORITHM` | JWT signing algorithm | `HS256` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | Access token TTL in minutes | `15` |
 | `REFRESH_TOKEN_EXPIRE_DAYS` | Refresh token TTL in days | `7` |
+| `RATE_LIMIT_AUTH_PER_MINUTE` | Login and sign-up limit, per IP (`0` turns it off) | `20` |
+| `RATE_LIMIT_API_PER_MINUTE` | API limit, per user (`0` turns it off) | `120` |
+| `RATE_LIMIT_REDIRECT_PER_MINUTE` | Redirect limit, per IP (`0` turns it off) | `6000` |
+| `MAX_CONCURRENT_REQUESTS` | Requests each worker handles at once | `40` |
+| `CONCURRENCY_TIMEOUT` | Seconds a request may queue before a `503` | `5` |
+| `POOL_SIZE` / `MAX_OVERFLOW` | Database connections per worker, and extra ones under load | `20` / `20` |
+| `POOL_TIMEOUT` / `POOL_RECYCLE` | Seconds to wait for a connection, and to keep one | `5` / `1800` |
+| `BCRYPT_WORKERS` | Threads per worker for password hashing | `3` |
+| `BCRYPT_MAX_PENDING` | Hashes queued or running per worker before sign-in returns `503` | `12` |
+
+Docker Compose also reads `WEB_WORKERS`, the number of uvicorn workers (default `6`). It passes on only the variables listed in `docker-compose.yml`.
 
 ## Engine & Session
 
@@ -79,18 +73,11 @@ async def get_async_db() -> AsyncGenerator[AsyncSession, None]:
             await session.close()
 ```
 
-Override `get_async_db` in tests to provide a sync-backed `AsyncSession` that uses the transactional `db_session` fixture.
+The tests override `get_async_db` in the `client` fixture (see [testing.md](./testing.md)).
 
 ## Schema Bootstrap
 
-On application startup, `app/database/bootstrap.py` calls:
-
-```python
-def initialize_database() -> None:
-    Base.metadata.create_all(bind=engine)
-```
-
-This creates any missing tables from the ORM model definitions. For production, Alembic migrations should be used instead (see [migrations.md](./migrations.md)).
+On application startup, `app/database/bootstrap.py` runs the Alembic migrations (`alembic upgrade head`). On an empty database this creates every table. A PostgreSQL lock makes the workers take turns, so only one of them migrates. See [migrations.md](./migrations.md).
 
 ---
 

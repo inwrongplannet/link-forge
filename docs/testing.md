@@ -16,8 +16,14 @@ tests/
 │   └── test_verifications.py       # Cache behavior & deactivation tests
 ├── integration/             # Integration tests
 │   ├── test_auth_flow.py           # Register/login/token flow
+│   ├── test_redirect_fast_path.py  # Cached redirects and their fallbacks
 │   └── test_urls_api.py            # URL CRUD & redirect
-├── unit/                    # Unit tests (placeholder)
+├── unit/                    # Unit tests
+│   ├── test_concurrency_middleware.py   # Request queue
+│   ├── test_config.py                   # Signing key setting
+│   ├── test_flush_worker_nonblocking.py # Click flush stays off the event loop
+│   ├── test_metrics_middleware.py       # Prometheus metrics
+│   └── test_password_offload.py         # Password hashing stays off the event loop
 └── scripts/                 # Shell-based smoke tests
     ├── test_docker.sh              # Tests against Docker (port 8080)
     ├── test_endpoints.sh           # Tests against local server (port 8000)
@@ -41,6 +47,8 @@ PYTHONPATH=. pytest tests/ -s
 docker compose exec web pytest tests/ -s
 ```
 
+> The tests write test users and links to the database they run against, so don't point them at one you care about. They use Redis database 15.
+
 ### CI (GitHub Actions)
 
 Tests run automatically on every push/PR to `main`. See `.github/workflows/ci.yml`.
@@ -55,30 +63,19 @@ Runs `Base.metadata.create_all()` once per test session to ensure tables exist.
 
 ### `db_session`
 
-Provides a SQLAlchemy session wrapped in a **transaction that is rolled back** after each test. This ensures complete test isolation without needing to truncate or recreate tables.
-
-**How it works:**
-1. Opens a raw connection from the engine
-2. Begins a transaction
-3. Binds a new session to that connection
-4. Yields the session to the test
-5. Closes the session, rolls back the transaction, closes the connection
-
-### `get_async_db` override (autouse)
-
-Overrides the `get_async_db` FastAPI dependency to yield a sync-backed `AsyncSession` using the transactional `db_session` fixture. This allows async route handlers to run against the same rolled-back transaction as sync tests.
+Provides a SQLAlchemy session wrapped in a transaction that is rolled back after the test.
 
 ### `reset_async_redis` (autouse)
 
-Clears all keys in the Redis test database between tests. Uses `async_redis_client.flushdb()` to ensure test isolation for Redis-dependent tests.
+Creates a new async Redis client before each test, so a client is never reused across event loops.
 
 ### `reset_rate_limit` (autouse)
 
-Disables the SlowAPI rate limiter for all tests (prevents `429` errors), re-enables after each test.
+Turns the Redis rate limiter off so unrelated tests never get a `429`, and back on afterwards. `test_rate_limit.py` turns it on for its own tests.
 
 ### `client`
 
-Returns a `TestClient` that uses the transactional `db_session` instead of the real database session. Overrides `get_db` and `get_async_db` dependencies.
+Returns a `TestClient` whose requests each get a fresh async database session. Its writes are committed, so tests use unique names.
 
 ### `auth_headers_for_two_users`
 
@@ -102,10 +99,10 @@ End-to-end analytics flow (with flush):
 
 #### `test_rate_limit.py`
 
-1. Enables the rate limiter (normally disabled in tests)
-2. Sends 10 URL creation requests (all succeed)
-3. Sends an 11th request — asserts `429 Too Many Requests`
-4. Verifies `Retry-After` header is present
+1. Login is limited per IP, and returns `429` with `Retry-After` and `X-RateLimit-*` headers
+2. The API is limited per user, so one user can't use up another's allowance
+3. A limit of `0` turns limiting off
+4. Requests are let through when Redis is down
 
 #### `test_verification.py`
 
@@ -156,22 +153,49 @@ Manual smoke test scripts that start a uvicorn server and exercise all endpoints
 
 ## Load Tests
 
-See `loadtests/` directory.
+The scripts are in `loadtests/`, and every recorded run is in [loadtests/RESULTS.md](../loadtests/RESULTS.md).
 
-### Locust (`locustfile.py`)
+All test traffic comes from one IP, so start the stack with the rate limits off:
 
-- Each virtual user registers, logs in, and creates an initial URL
-- **Task ratio:** 9:1 (redirects : URL creation)
-- Wait time: 0.1–0.5 seconds between requests
-- Run: `locust -f loadtests/locustfile.py --host http://localhost:8080`
+```bash
+RATE_LIMIT_AUTH_PER_MINUTE=0 RATE_LIMIT_API_PER_MINUTE=0 RATE_LIMIT_REDIRECT_PER_MINUTE=0 docker compose up --build -d
+```
 
-### k6 (`redirect_test.js`)
+### k6: redirects, flat out (`redirect_test.js`)
 
-- Ramp-up: 0→500 VUs over 30s
-- Sustain: 500 VUs for 1 minute
-- Ramp-down: 500→0 VUs over 30s
-- Thresholds: p95 < 100ms, error rate < 1%
-- Run: `k6 run loadtests/redirect_test.js`
+500 users open one link as fast as they can: 30 seconds ramping up, 1 minute at full load, 30 seconds ramping down. This shows the most the app can handle, so its latency includes time spent queueing. Install [k6](https://grafana.com/docs/k6/latest/set-up/install-k6/), then:
+
+```bash
+SHORT_CODE=$(python seed.py | tail -1)
+k6 run -e SHORT_CODE="$SHORT_CODE" loadtests/redirect_test.js
+```
+
+### k6: redirects at a fixed rate (`redirect_rate_test.js`)
+
+Sends a set number of requests a second for 1 minute. Use it to see latency at a given load:
+
+```bash
+RATE=1000 loadtests/run_k6_rate.sh
+```
+
+It prints p50, p90, p95 and max, and saves the report in `docs/test_results/`.
+
+### Locust: mixed traffic (`locustfile.py`)
+
+Each user signs up, logs in and creates a link, then sends 9 redirects for every new link.
+
+```bash
+pip install locust
+locust -f loadtests/locustfile.py --host http://localhost:8080
+```
+
+Open `http://localhost:8089` to start the run. To run it without the web page:
+
+```bash
+locust -f loadtests/locustfile.py --host http://localhost:8080 --headless --processes 4 -u 500 -r 5 -t 6m
+```
+
+Add users slowly (`-r 5`). Password hashing limits sign-ups to about 18 hashes a second on the reference machine.
 
 ### Performance Targets
 

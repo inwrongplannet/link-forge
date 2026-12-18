@@ -91,8 +91,8 @@ Grafana is included in the Docker Compose stack for visualization:
 
 - **Access:** `http://localhost:3001`
 - **Default credentials:** `admin` / `admin`
-- **Data source:** Pre-provisioned at `http://prometheus:9090` (no manual setup needed)
-- **Dashboard:** "Link Forge Overview" is auto-provisioned with key panels
+- **Data source:** Add a Prometheus data source with the URL `http://prometheus:9090`
+- **Dashboard:** None is included. The panels below are a good start
 
 ### Suggested Dashboard Panels
 
