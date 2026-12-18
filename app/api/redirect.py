@@ -30,7 +30,7 @@ async def redirect_to_original(short_code: str, request: Request):
 
     # One Redis round trip: fetch the cached link and, for a plain active link,
     # buffer the click in the same call.
-    cached, buffered = await lookup_and_buffer_click_async(
+    cached, buffered, _, _ = await lookup_and_buffer_click_async(
         redis_module.async_redis_client, short_code, MISS_SENTINEL, ip_address, browser, device, referrer
     )
 

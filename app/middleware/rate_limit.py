@@ -44,6 +44,14 @@ def identity_for(authorization: str, client_host: str | None) -> str:
     return f"ip:{client_host or 'unknown'}"
 
 
+def rate_headers(limit: int, count: int, ttl: int) -> dict[str, str]:
+    return {
+        "X-RateLimit-Limit": str(limit),
+        "X-RateLimit-Remaining": str(max(limit - count, 0)),
+        "X-RateLimit-Reset": str(int(time.time()) + (ttl if ttl > 0 else WINDOW_SECONDS)),
+    }
+
+
 async def consume(scope_name: str, identity: str, limit: int) -> tuple[bool, dict[str, str], int] | None:
     """Count one request. Returns ``(allowed, headers, retry_after)``, or None when
     limiting is off or Redis is unavailable (fail open)."""
@@ -56,12 +64,7 @@ async def consume(scope_name: str, identity: str, limit: int) -> tuple[bool, dic
         logger.warning("Rate limiter unavailable; failing open", exc_info=True)
         return None
     ttl = ttl if ttl > 0 else WINDOW_SECONDS
-    headers = {
-        "X-RateLimit-Limit": str(limit),
-        "X-RateLimit-Remaining": str(max(limit - count, 0)),
-        "X-RateLimit-Reset": str(int(time.time()) + ttl),
-    }
-    return count <= limit, headers, ttl
+    return count <= limit, rate_headers(limit, count, ttl), ttl
 
 
 def rate_limit(scope: str, limit_setting: str):
