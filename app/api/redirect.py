@@ -61,7 +61,7 @@ async def redirect_to_original(short_code: str, request: Request, db: AsyncSessi
     result = await db.execute(select(Url).where(Url.short_code == short_code))
     url_row = result.scalar_one_or_none()
     if url_row is None:
-        await redis_module.async_redis_client.setex(cache_key, NEGATIVE_CACHE_TTL_SECONDS, MISS_SENTINEL)
+        await redis_module.async_redis_client.set(cache_key, MISS_SENTINEL, ex=NEGATIVE_CACHE_TTL_SECONDS)
         raise HTTPException(status_code=404, detail="Short URL not found")
     if not url_row.is_active:
         raise HTTPException(status_code=410, detail="This link has been deactivated")
@@ -74,7 +74,7 @@ async def redirect_to_original(short_code: str, request: Request, db: AsyncSessi
         "is_active": url_row.is_active,
         "expires_at": url_row.expires_at.isoformat() if url_row.expires_at else None,
     }
-    await redis_module.async_redis_client.setex(cache_key, CACHE_TTL_SECONDS, json.dumps(cache_payload))
+    await redis_module.async_redis_client.set(cache_key, json.dumps(cache_payload), ex=CACHE_TTL_SECONDS)
 
     browser, device = extract_browser_and_device(request.headers.get("user-agent", ""))
     buffered = await buffer_click_async(
