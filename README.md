@@ -27,7 +27,7 @@ Link Forge is a robust, production-ready URL shortener API built with FastAPI. I
 
 1. **Clone the repository**
    ```bash
-   git clone https://github.com/Abhishek-M-29/link-forge.git
+   git clone https://github.com/inwrongplannet/link-forge.git
    cd link-forge
    ```
 
