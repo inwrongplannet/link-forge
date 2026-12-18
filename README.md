@@ -110,6 +110,16 @@ k6 run -e SHORT_CODE="$SHORT_CODE" loadtests/redirect_test.js
 
 The k6 script sends requests to `http://localhost:8080/<short_code>` and requires `SHORT_CODE` to be set.
 
+### k6 Fixed-Rate (open-model) Test
+
+`redirect_test.js` loops 500 VUs as fast as responses allow, so it measures saturation throughput and its latency is queueing delay. To check latency *at* a target load, use the fixed-arrival-rate test:
+
+```bash
+RATE=1000 loadtests/run_k6_rate.sh   # prints p50/p90/p95/max at 1000 requests/second for 1 minute
+```
+
+Reports are kept under `docs/test_results/`.
+
 ### Locust Test
 
 Install Locust and run the test against the Docker API:
@@ -120,6 +130,14 @@ locust -f loadtests/locustfile.py --host http://localhost:8080
 ```
 
 Then open `http://localhost:8089` to configure and start the Locust run.
+
+To run headless with multiple worker processes instead:
+
+```bash
+locust -f loadtests/locustfile.py --host http://localhost:8080 --headless --processes 4 -u 500 -r 5 -t 6m --html docs/test_results/Locust_<timestamp>.html
+```
+
+Use a slow spawn rate (about 5 users/s): every user registers and logs in, and bcrypt hashing (~18 hashes/s on the reference setup) is the sign-up bottleneck.
 
 ---
 

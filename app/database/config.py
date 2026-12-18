@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     pool_timeout: int = 5
     pool_recycle: int = 1800
 
+    # Concurrent bcrypt hashes per worker (hashing runs off the event loop)
+    bcrypt_workers: int = 3
+    bcrypt_max_pending: int = 12  # queued + running hashes per worker before login/register return 503
+
     # Concurrency limiter (per worker)
     max_concurrent_requests: int = 40
     concurrency_timeout: int = 5

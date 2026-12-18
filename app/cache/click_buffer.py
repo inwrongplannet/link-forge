@@ -152,12 +152,20 @@ async def drain_click_buffer_async(
 # caller applies the 404/410/expiry rules and buffers the click itself.
 
 _HIT_AND_BUFFER_LUA = """
+local count, ttl = 0, 0
+local limit = tonumber(ARGV[7])
+if limit > 0 then
+  count = redis.call('INCR', KEYS[4])
+  if count == 1 then redis.call('EXPIRE', KEYS[4], ARGV[8]) end
+  ttl = redis.call('TTL', KEYS[4])
+  if count > limit then return {false, 0, count, ttl} end
+end
 local cached = redis.call('GET', KEYS[1])
-if not cached then return {false, 0} end
-if cached == ARGV[6] then return {cached, 0} end
+if not cached then return {false, 0, count, ttl} end
+if cached == ARGV[6] then return {cached, 0, count, ttl} end
 local data = cjson.decode(cached)
 if data['is_active'] == false or (data['expires_at'] ~= nil and data['expires_at'] ~= cjson.null) then
-  return {cached, 0}
+  return {cached, 0, count, ttl}
 end
 local function nn(v) if v == '' then return cjson.null end return v end
 redis.call('INCR', KEYS[2])
@@ -165,7 +173,7 @@ redis.call('RPUSH', KEYS[3], cjson.encode({
   url_id = data['id'], ip_address = nn(ARGV[1]), browser = ARGV[2],
   device = ARGV[3], referrer = nn(ARGV[4]), clicked_at = ARGV[5],
 }))
-return {cached, 1}
+return {cached, 1, count, ttl}
 """
 
 _script_cache: tuple | None = None
@@ -186,13 +194,24 @@ async def lookup_and_buffer_click_async(
     browser: str,
     device: str,
     referrer: str | None,
-) -> tuple[str | None, bool]:
-    """GET the cached URL and, if it is a plain active link, buffer the click.
+    rate_key: str = "rl:unused",
+    rate_limit: int = 0,
+    rate_window: int = 60,
+) -> tuple[str | None, bool, int, int]:
+    """One round trip: (optionally) count the request against a rate limit, GET the
+    cached URL and, if it is a plain active link, buffer the click.
 
-    Returns ``(cached_value_or_None, click_was_buffered)``.
+    Returns ``(cached_value_or_None, click_was_buffered, rate_count, rate_ttl)``.
+    When ``rate_limit > 0`` and the count exceeds it, the lookup is skipped
+    (``cached`` is None, nothing buffered) and the caller should answer 429.
     """
-    cached, buffered = await _hit_script(r)(
-        keys=[f"url:{short_code}", f"clicks:count:{short_code}", f"clicks:events:{short_code}"],
+    cached, buffered, count, ttl = await _hit_script(r)(
+        keys=[
+            f"url:{short_code}",
+            f"clicks:count:{short_code}",
+            f"clicks:events:{short_code}",
+            rate_key,
+        ],
         args=[
             ip_address or "",
             browser,
@@ -200,6 +219,8 @@ async def lookup_and_buffer_click_async(
             referrer or "",
             datetime.now(timezone.utc).isoformat(),
             miss_sentinel,
+            rate_limit,
+            rate_window,
         ],
     )
-    return (cached or None), bool(buffered)
+    return (cached or None), bool(buffered), int(count), int(ttl)

@@ -7,8 +7,9 @@ buffering) and a 302. This middleware serves exactly that case. Everything else
 other path) falls through to the normal FastAPI route, which stays the single
 source of truth for those rules.
 
-Rate limiting is preserved: the redirect limit is applied here and the request is
-flagged so the route's dependency does not count it a second time.
+Rate limiting is preserved without a second round trip: the counter is incremented
+inside the same Lua call as the lookup, and the request is flagged so the route's
+dependency does not count it a second time.
 """
 
 import json
@@ -24,7 +25,8 @@ from app.api.redirect import MISS_SENTINEL
 from app.cache.click_buffer import lookup_and_buffer_click_async
 from app.cache.metrics import cache_hits, clicks_buffered
 from app.database.config import settings
-from app.middleware.rate_limit import consume, identity_for
+import app.middleware.rate_limit as rate_limit_module
+from app.middleware.rate_limit import WINDOW_SECONDS, identity_for, rate_headers
 
 _CODE = re.compile(r"^/([A-Za-z0-9_-]{1,64})$")
 _RESERVED = frozenset({"health", "ready", "metrics", "docs", "redoc", "openapi"})
@@ -56,29 +58,11 @@ class RedirectFastPath:
         client = scope.get("client")
         client_host = client[0] if client else None
 
-        limited = await consume(
-            "redirect", identity_for(authorization, client_host), settings.rate_limit_redirect_per_minute
-        )
-        scope["rate_limit_done"] = True
-        rl_headers: dict[str, str] = {}
-        if limited is not None:
-            allowed, rl_headers, retry_after = limited
-            if not allowed:
-                body = b'{"detail":"Rate limit exceeded"}'
-                headers = [(k.lower().encode(), v.encode()) for k, v in rl_headers.items()]
-                headers += [
-                    (b"retry-after", str(retry_after).encode()),
-                    (b"content-type", b"application/json"),
-                    (b"content-length", str(len(body)).encode()),
-                ]
-                scope["route"] = _ROUTE
-                await send({"type": "http.response.start", "status": 429, "headers": headers})
-                await send({"type": "http.response.body", "body": body})
-                return
-
+        limit = settings.rate_limit_redirect_per_minute if rate_limit_module.enabled else 0
         browser, device = extract_browser_and_device(ua)
         try:
-            cached, buffered = await lookup_and_buffer_click_async(
+            # One Redis round trip: rate-limit counter + cache lookup + click buffering.
+            cached, buffered, count, ttl = await lookup_and_buffer_click_async(
                 redis_module.async_redis_client,
                 short_code,
                 MISS_SENTINEL,
@@ -86,9 +70,31 @@ class RedirectFastPath:
                 browser,
                 device,
                 referer or None,
+                rate_key=f"rl:redirect:{identity_for(authorization, client_host)}" if limit > 0 else "rl:unused",
+                rate_limit=limit,
+                rate_window=WINDOW_SECONDS,
             )
         except Exception:
-            cached, buffered = None, False  # let the regular route handle (and report) the failure
+            # Redis trouble: fail open on limiting and let the regular route handle (and report) it.
+            await self.app(scope, receive, send)
+            return
+
+        rl_headers: dict[str, str] = {}
+        if limit > 0:
+            scope["rate_limit_done"] = True  # counted in the Lua call; the route must not count again
+            rl_headers = rate_headers(limit, count, ttl)
+            if count > limit:
+                body = b'{"detail":"Rate limit exceeded"}'
+                headers = [(k.lower().encode(), v.encode()) for k, v in rl_headers.items()]
+                headers += [
+                    (b"retry-after", str(ttl if ttl > 0 else WINDOW_SECONDS).encode()),
+                    (b"content-type", b"application/json"),
+                    (b"content-length", str(len(body)).encode()),
+                ]
+                scope["route"] = _ROUTE
+                await send({"type": "http.response.start", "status": 429, "headers": headers})
+                await send({"type": "http.response.body", "body": body})
+                return
 
         if not buffered or not cached:
             await self.app(scope, receive, send)

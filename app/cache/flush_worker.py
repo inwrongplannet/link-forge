@@ -160,7 +160,7 @@ async def run_flush_worker_async(
     """Async background loop that periodically flushes buffered clicks to Postgres.
 
     Runs as an asyncio task in the event loop. Uses its own sync engine + sync Redis
-    for the actual batch operations (acceptable for background batch work).
+    for the batch operations, executed in a worker thread so the event loop is never blocked.
     """
     r = redis.Redis.from_url(settings.redis_url, decode_responses=True)
     engine = create_engine(
@@ -184,7 +184,10 @@ async def run_flush_worker_async(
         if stop_event.is_set():
             break
         try:
-            flushed = flush_once(r, engine)
+            # flush_once is synchronous (blocking Redis + Postgres batch work). Running it
+            # on the event loop stalled every in-flight request on this worker for the
+            # duration of each flush, which was the p95 tail; run it in a thread.
+            flushed = await asyncio.to_thread(flush_once, r, engine)
             flush_cycles.inc()
             if flushed:
                 clicks_flushed.inc(flushed)

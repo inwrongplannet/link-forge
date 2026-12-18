@@ -25,4 +25,4 @@ COPY . .
 EXPOSE 8000
 
 # Default command: run migrations then start the application
-CMD ["bash", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4 --no-access-log"]
+CMD ["bash", "-c", "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 6 --no-access-log"]

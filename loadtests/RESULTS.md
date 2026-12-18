@@ -55,6 +55,44 @@ It serves as evidence of meeting our performance goals (1000 RPS, p95 < 100ms, <
 | 42 | 2026-12-18-23h32 | k6 | 500 | 2 minutes | 147,013 | 273 | 1225.0 | 2.28 | 118ms | 305ms | — | 12.33s | 0.19% | — |
 | 43 | 2026-12-18-23h34 | k6 | 500 | 2 minutes | 121,456 | 431 | 1011.5 | 3.59 | 164ms | 402ms | — | 20.41s | 0.35% | — |
 | 44 | 2026-12-18-23h36 | k6 | 500 | 2 minutes | 114,722 | 356 | 955.8 | 2.97 | 196ms | 430ms | — | 20.59s | 0.31% | — |
+| 45 | 2026-12-18-23h49 | Locust | 500 | 4 minutes | 28,404 | 5,908 | 118.0 | 24.5 | 650ms | 11.0s | 72.0s | 131.0s | 20.80% | 34.9B |
+| 46 | 2026-12-18-23h53 | Locust | 500 | 4 minutes | 38,772 | 6,692 | 161.2 | 27.8 | 440ms | 8.3s | 40.0s | 123.4s | 17.26% | 32.9B |
+| 47 | 2026-12-18-23h58 | k6 | 500 | 2 minutes | 177,818 | 40 | 1481.2 | 0.33 | 122ms | 217ms | — | 44.50s | 0.02% | — |
+| 48 | 2026-12-19-00h00 | k6 | 500 | 2 minutes | 159,251 | 146 | 1326.5 | 1.22 | 108ms | 228ms | — | 19.51s | 0.09% | — |
+| 49 | 2026-12-19-00h02 | k6 | 500 | 2 minutes | 158,314 | 137 | 1319.1 | 1.14 | 122ms | 225ms | — | 11.42s | 0.09% | — |
+| 50 | 2026-12-19-00h05 | k6 | 500 | 2 minutes | 162,287 | 236 | 1352.1 | 1.97 | 107ms | 218ms | — | 20.24s | 0.15% | — |
+| 51 | 2026-12-19-00h13 | Locust | 500 | 4 minutes | 67,208 | 15,414 | 278.7 | 64.2 | 320ms | 2.0s | 7.7s | 24.0s | 22.93% | — |
+| 52 | 2026-12-19-00h18 | Locust | 500 | 4 minutes | 57,059 | 3,997 | 236.6 | 16.6 | 620ms | 5.1s | 21.0s | 34.5s | 7.00% | — |
+| 53 | 2026-12-19-00h23 | Locust | 500 | 4 minutes | 59,555 | 2,900 | 247.3 | 12.1 | 600ms | 5.1s | 21.0s | 41.7s | 4.87% | — |
+| 54 | 2026-12-19-00h27 | Locust | 500 | 5 minutes | 85,024 | 1,850 | 282.0 | 6.2 | 650ms | 5.0s | 12.0s | 34.2s | 2.18% | — |
+| 55 | 2026-12-19-00h32 | Locust (invalid) | 500 | 4 minutes | 3,311 | 2,239 | 26.9 | 9.3 | 5.0s | 21.0s | 21.0s | 22.0s | 67.62% | — |
+| 56 | 2026-12-19-00h37 | Locust (invalid) | 500 | 5 minutes | 8,066 | 7,494 | 107.1 | 99.9 | 430ms | 4.7s | 6.8s | 8.6s | 92.91% | — |
+| 57 | 2026-12-19-00h43 | Locust | 500 | 5 minutes | 127,348 | 5,875 | 424.3 | 19.6 | 57ms | 1.0s | 8.3s | 25.7s | 4.61% | — |
+| 58 | 2026-12-19-00h48 | Locust | 500 | 6 minutes | 157,495 | 1,417 | 437.3 | 3.9 | 350ms | 1.6s | 11.0s | 28.5s | 0.90% | — |
+| 59 | 2026-12-19-01h25 | k6 | 500 | 2 minutes | 160,117 | 216 | 1334.1 | 1.80 | 102ms | 251ms | — | 12.23s | 0.13% | — |
+| 60 | 2026-12-19-01h27 | k6 | 500 | 2 minutes | 160,077 | 200 | 1333.3 | 1.67 | 122ms | 238ms | — | 18.18s | 0.12% | — |
+| 61 | 2026-12-19-01h29 | k6 | 500 | 2 minutes | 199,397 | 0 | 1661.3 | 0.00 | 66ms | 165ms | — | 21.01s | 0.00% | — |
+| 62 | 2026-12-19-01h31 | k6 | 500 | 2 minutes | 163,546 | 80 | 1362.6 | 0.67 | 88ms | 295ms | — | 22.58s | 0.05% | — |
+| 63 | 2026-12-19-01h34 | k6 | 500 | 2 minutes | 149,332 | 53 | 1244.4 | 0.44 | 94ms | 295ms | — | 27.96s | 0.04% | — |
+| 64 | 2026-12-19-01h36 | k6 | 500 | 2 minutes | 124,806 | 22 | 1039.8 | 0.18 | 122ms | 379ms | — | 50.95s | 0.02% | — |
+| 65 | 2026-12-19-01h38 | k6 | 500 | 2 minutes | 122,078 | 445 | 1016.8 | 3.71 | 167ms | 347ms | — | 11.69s | 0.36% | — |
+| 66 | 2026-12-19-01h40 | k6 | 500 | 2 minutes | 114,942 | 438 | 957.3 | 3.65 | 180ms | 393ms | — | 11.47s | 0.38% | — |
+| 67 | 2026-12-19-01h43 | k6 | 500 | 2 minutes | 131,813 | 0 | 1098.1 | 0.00 | 155ms | 423ms | — | 16.01s | 0.00% | — |
+| 68 | 2026-12-19-01h45 | k6 | 500 | 2 minutes | 121,445 | 20 | 1012.0 | 0.17 | 172ms | 472ms | — | 20.95s | 0.02% | — |
+| 69 | 2026-12-19-01h47 | k6 | 500 | 2 minutes | 137,245 | 207 | 1142.5 | 1.73 | 142ms | 294ms | — | 21.06s | 0.15% | — |
+| 70 | 2026-12-19-01h49 | k6 | 500 | 2 minutes | 145,633 | 472 | 1212.7 | 3.93 | 142ms | 279ms | — | 11.31s | 0.32% | — |
+| 71 | 2026-12-19-01h52 | k6 | 500 | 2 minutes | 179,719 | 13 | 1497.1 | 0.11 | 82ms | 212ms | — | 20.97s | 0.01% | — |
+| 72 | 2026-12-19-01h54 | k6 | 500 | 2 minutes | 190,410 | 0 | 1586.3 | 0.00 | 74ms | 187ms | — | 12.94s | 0.00% | — |
+| 73 | 2026-12-19-01h56 | k6 | 500 | 2 minutes | 151,875 | 120 | 1265.4 | 1.00 | 130ms | 250ms | — | 20.92s | 0.08% | — |
+| 74 | 2026-12-19-01h58 | k6 | 500 | 2 minutes | 163,118 | 232 | 1358.7 | 1.93 | 117ms | 234ms | — | 14.22s | 0.14% | — |
+| 75 | 2026-12-19-02h01 | k6 | 500 | 2 minutes | 185,331 | 9 | 1543.5 | 0.07 | 74ms | 183ms | — | 21.82s | 0.00% | — |
+| 76 | 2026-12-19-02h03 | k6 | 500 | 2 minutes | 189,411 | 15 | 1577.7 | 0.12 | 73ms | 180ms | — | 15.32s | 0.01% | — |
+| 77 | 2026-12-19-02h05 | k6 | 500 | 2 minutes | 156,864 | 122 | 1307.0 | 1.02 | 123ms | 235ms | — | 20.95s | 0.08% | — |
+| 78 | 2026-12-19-02h07 | k6 | 500 | 2 minutes | 152,177 | 184 | 1267.6 | 1.53 | 121ms | 273ms | — | 21.20s | 0.12% | — |
+| 79 | 2026-12-19-02h11 | k6 | 500 | 2 minutes | 197,648 | 11 | 1646.1 | 0.09 | 66ms | 162ms | — | 13.47s | 0.01% | — |
+| 80 | 2026-12-19-02h13 | k6 | 500 | 2 minutes | 193,048 | 0 | 1608.1 | 0.00 | 66ms | 164ms | — | 23.23s | 0.00% | — |
+| 81 | 2026-12-19-02h15 | k6 | 500 | 2 minutes | 197,618 | 61 | 1645.9 | 0.51 | 62ms | 169ms | — | 15.58s | 0.03% | — |
+| 82 | 2026-12-19-02h17 | Locust | 500 | 6 minutes | 173,855 | 1,223 | 482.7 | 3.40 | 140ms | 1.7s | 11.0s | 28.1s | 0.70% | — |
 
 ---
 
@@ -100,6 +138,33 @@ All runs used 500 Virtual Users, 30s duration, no rate limiting.
 | **Run 42** | **1225** | **118ms** | **305ms** | **—** | **0.19%** | **Step 3c-ii: raw-ASGI redirect fast path. All failures are 503. Target of 1000 RPS reached.** |
 | **Run 43** | **1012** | **164ms** | **402ms** | **—** | **0.35%** | **Step 3c-ii with the redirect rate limiter enabled (limit set too high to trigger). All failures are 503.** |
 | **Run 44** | **956** | **196ms** | **430ms** | **—** | **0.31%** | **Step 3c-ii with the redirect rate limiter enabled (limit set too high to trigger). All failures are 503.** |
+| **Run 47** | **1481** | **122ms** | **217ms** | **—** | **0.02%** | **Step 4: rate-limit counter folded into the single Lua call, limiter enabled (never triggers). All failures are 503.** |
+| **Run 48** | **1327** | **108ms** | **228ms** | **—** | **0.09%** | **Step 4: rate-limit counter folded into the single Lua call, limiter enabled (never triggers). All failures are 503.** |
+| **Run 49** | **1319** | **122ms** | **225ms** | **—** | **0.09%** | **Step 4: rate-limit counter folded into the single Lua call, limiter enabled (never triggers). All failures are 503.** |
+| **Run 50** | **1352** | **107ms** | **218ms** | **—** | **0.15%** | **Same build, limiter disabled (A/B control). All failures are 503.** |
+| **Run 59** | **1334** | **102ms** | **251ms** | **—** | **0.13%** | **Sweep 1: 4 workers, limit 40, timeout 5s (baseline). All failures are 503.** |
+| **Run 60** | **1333** | **122ms** | **238ms** | **—** | **0.12%** | **Sweep 1: 4 workers, limit 40, timeout 5s (baseline). All failures are 503.** |
+| **Run 61** | **1661** | **66ms** | **165ms** | **—** | **0.00%** | **Sweep 1: 6 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 62** | **1363** | **88ms** | **295ms** | **—** | **0.05%** | **Sweep 1: 6 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 63** | **1244** | **94ms** | **295ms** | **—** | **0.04%** | **Sweep 1: 8 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 64** | **1040** | **122ms** | **379ms** | **—** | **0.02%** | **Sweep 1: 8 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 65** | **1017** | **167ms** | **347ms** | **—** | **0.36%** | **Sweep 1: 4 workers, limit 20, timeout 5s. All failures are 503.** |
+| **Run 66** | **957** | **180ms** | **393ms** | **—** | **0.38%** | **Sweep 1: 4 workers, limit 20, timeout 5s. All failures are 503.** |
+| **Run 67** | **1098** | **155ms** | **423ms** | **—** | **0.00%** | **Sweep 1: 4 workers, limit 100, timeout 5s. All failures are 503.** |
+| **Run 68** | **1012** | **172ms** | **472ms** | **—** | **0.02%** | **Sweep 1: 4 workers, limit 100, timeout 5s. All failures are 503.** |
+| **Run 69** | **1143** | **142ms** | **294ms** | **—** | **0.15%** | **Sweep 1: 4 workers, limit 40, timeout 1s. All failures are 503.** |
+| **Run 70** | **1213** | **142ms** | **279ms** | **—** | **0.32%** | **Sweep 1: 4 workers, limit 40, timeout 1s. All failures are 503.** |
+| **Run 71** | **1497** | **82ms** | **212ms** | **—** | **0.01%** | **Sweep 2 (interleaved A/B): 6 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 72** | **1586** | **74ms** | **187ms** | **—** | **0.00%** | **Sweep 2 (interleaved A/B): 6 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 73** | **1265** | **130ms** | **250ms** | **—** | **0.08%** | **Sweep 2 (interleaved A/B): 4 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 74** | **1359** | **117ms** | **234ms** | **—** | **0.14%** | **Sweep 2 (interleaved A/B): 4 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 75** | **1543** | **74ms** | **183ms** | **—** | **0.00%** | **Sweep 2 (interleaved A/B): 6 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 76** | **1578** | **73ms** | **180ms** | **—** | **0.01%** | **Sweep 2 (interleaved A/B): 6 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 77** | **1307** | **123ms** | **235ms** | **—** | **0.08%** | **Sweep 2 (interleaved A/B): 4 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 78** | **1268** | **121ms** | **273ms** | **—** | **0.12%** | **Sweep 2 (interleaved A/B): 4 workers, limit 40, timeout 5s. All failures are 503.** |
+| **Run 79** | **1646** | **66ms** | **162ms** | **—** | **0.01%** | **Final default: 6 workers + user-agent cache + Postgres max_connections 300. All failures are 503.** |
+| **Run 80** | **1608** | **66ms** | **164ms** | **—** | **0.00%** | **Final default: 6 workers + user-agent cache + Postgres max_connections 300. All failures are 503.** |
+| **Run 81** | **1646** | **62ms** | **169ms** | **—** | **0.03%** | **Final default: 6 workers + user-agent cache + Postgres max_connections 300. All failures are 503.** |
 
 ### Run 14: 2026-08-30-10h21 (500 Users) — Post RC-1 Fix
 
@@ -986,6 +1051,72 @@ The `ConcurrencyLimiterMiddleware` semaphore queues excess requests (beyond 40 c
 
 ---
 
+### Run 45: 2026-12-18-23h49 (500 Users) — Re-baseline on main @ 1fc0e7e (raw-ASGI fast path)
+
+- **File**: `Locust_2026-12-18-23h49_locustfile.py_http___localhost_8080.html`
+- **Host**: `http://localhost:8080`
+- **Duration**: 4 minutes
+- **Users**: 500 (spawn rate 50)
+
+#### Per-Endpoint Statistics
+
+| Method | Endpoint | # Requests | # Failures | Avg | Med (p50) | p95 | p99 | Max | RPS | Fail/s | Error Rate |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GET | `/[short_code]` | 19,871 | 398 | 1.2s | 610ms | 6.1s | 15.0s | 25.2s | 82.5 | 1.7 | 2.00% |
+| POST | `/api/v1/auth/login` | 500 | 226 | 9.9s | 8.5s | 23.0s | 26.0s | 28.3s | 2.1 | 0.9 | 45.20% |
+| POST | `/api/v1/auth/register` | 500 | 154 | 73.5s | 78.0s | 124.0s | 130.0s | 131.0s | 2.1 | 0.6 | 30.80% |
+| POST | `/api/v1/urls` | 7,533 | 5,130 | 2.8s | 760ms | 13.0s | 29.0s | 80.6s | 31.3 | 21.3 | 68.10% |
+| **ALL** | **Aggregated** | **28,404** | **5,908** | **3.1s** | **650ms** | **11.0s** | **72.0s** | **131.0s** | **118.0** | **24.5** | **20.80%** |
+
+**Analysis**: Much worse than Run 10 despite the faster redirect path. Registration is the bottleneck: it averaged 73s (bcrypt is CPU-bound and 500 users register at once), so 154 registers were rejected with 503 and 226 logins failed (136 × 401 for users whose register failed, 80 × 503, plus connection resets). Users without a token get 401 on `POST /api/v1/urls` (about 5.3k), which dominates the 20.8% error rate. Redirect errors were only 398 (503, 2.0%). The error rate is a startup-storm artefact of the workload (all users register in the first seconds), not a steady-state redirect problem.
+
+---
+
+
+
+### Run 46: 2026-12-18-23h53 (500 Users) — Re-baseline on main @ 1fc0e7e (raw-ASGI fast path)
+
+- **File**: `Locust_2026-12-18-23h53_locustfile.py_http___localhost_8080.html`
+- **Host**: `http://localhost:8080`
+- **Duration**: 4 minutes
+- **Users**: 500 (spawn rate 50)
+
+#### Per-Endpoint Statistics
+
+| Method | Endpoint | # Requests | # Failures | Avg | Med (p50) | p95 | p99 | Max | RPS | Fail/s | Error Rate |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GET | `/[short_code]` | 28,482 | 474 | 936ms | 420ms | 5.0s | 13.0s | 28.1s | 118.4 | 2.0 | 1.66% |
+| POST | `/api/v1/auth/login` | 500 | 216 | 8.3s | 7.6s | 14.0s | 17.0s | 18.9s | 2.1 | 0.9 | 43.20% |
+| POST | `/api/v1/auth/register` | 500 | 151 | 65.5s | 68.0s | 111.0s | 123.0s | 123.4s | 2.1 | 0.6 | 30.20% |
+| POST | `/api/v1/urls` | 9,290 | 5,851 | 2.1s | 510ms | 11.0s | 21.0s | 64.2s | 38.6 | 24.3 | 62.98% |
+| **ALL** | **Aggregated** | **38,772** | **6,692** | **2.1s** | **440ms** | **8.3s** | **40.0s** | **123.4s** | **161.2** | **27.8** | **17.26%** |
+
+**Analysis**: Same pattern as Run 45: 151 registers and 80 logins 503'd, 136 logins 401'd, and users with no token produced ~5.3k 401s on `POST /api/v1/urls`. Redirect error rate 1.66%, p50 420ms. Aggregate 161 RPS is below Run 10 (266 RPS) and the error rate is far above it; the 4-minute window is dominated by the registration storm, so it never reaches the steady state Run 10 saw over 14 minutes.
+
+---
+
+
+
+### Run 58: 2026-12-19-00h48 (500 Users) — FastHttpUser, bcrypt pool + load shedding
+
+- **Host**: `http://localhost:8080`
+- **Duration**: 6 minutes
+- **Users**: 500 (spawn rate 5/s, 4 processes)
+
+#### Per-Endpoint Statistics
+
+| Method | Endpoint | # Requests | # Failures | Med (p50) | p95 | RPS | Error Rate |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: |
+| GET | `/[short_code]` | 139,527 | 679 | 320ms | 1.0s | 387.4 | 0.49% |
+| POST | `/api/v1/auth/login` | 845 | 345 | 1.9s | 13s | 2.3 | 40.83% |
+| POST | `/api/v1/auth/register` | 795 | 295 | 2.0s | 12s | 2.2 | 37.11% |
+| POST | `/api/v1/urls` | 16,328 | 98 | 1.2s | 3.4s | 45.3 | 0.60% |
+| **ALL** | **Aggregated** | **157,495** | **1,417** | **350ms** | **1.6s** | **437.3** | **0.90%** |
+
+**Analysis**: All 1,417 failures are 503 overload rejections (no 500s or 401s), so this is the first Locust run under the 1% error budget. Before this branch, Runs 45-46 had 17-21% errors because synchronous bcrypt blocked the event loop. Measured bcrypt capacity in the Docker VM is ~577ms per hash, ~4.4 hashes/s per worker with 3 threads, ~18/s overall, so sign-ups are limited to ~9 users/s and the register/login tail (p95 12-13s) is the 503 backpressure working as designed.
+
+---
+
 ## 4. Performance Tuning Log
 
 *Document any changes made to the infrastructure, database indexes, or application code here to see how they impact the metrics in the table above.*
@@ -1012,3 +1143,42 @@ The `ConcurrencyLimiterMiddleware` semaphore queues excess requests (beyond 40 c
 | 2026-12-18 | **Step 3c-i: re-profile + drop the per-request DB session on redirects.** cProfile of one worker on the Run 34–36 build: FastAPI `solve_dependencies` ≈1.1ms/request and ~3,000 greenlet switches (from creating/closing an `AsyncSession` per request via `Depends(get_async_db)`, even though cache hits never query Postgres); uvicorn `send`/socket writes and the Redis `EVALSHA` call are the next largest items. The redirect now opens its session with `async with AsyncSessionLocal()` only on a cache miss. Runs 37–39: 758, 900, 813 RPS (mean 824 vs 775 for Runs 34–36, +6%), p50 208–289ms, p95 0.58–0.69s, errors 0.34–0.53% (all 503). | `app/api/redirect.py` | Cumulative since Run 20: 439 → ~824 RPS (+88%), p95 1.35s → ~0.6s. Next: raw-ASGI fast path for cache hits (skip FastAPI routing/dependencies), then worker count / concurrency tuning. |
 | 2026-12-18 | **Step 3c-ii: raw-ASGI fast path for redirect cache hits.** New `RedirectFastPath` middleware serves a cache hit on an active, non-expiring link with one Redis call and a raw 302, skipping FastAPI routing, dependency solving and Request/Response objects. Everything else (miss, 404 sentinel, inactive or expiring links, Redis errors, non-GET, other paths) falls through to the normal route. The redirect rate limit is applied in the fast path and flagged so the route does not double-count. Runs 40–42: 1169, 1278, 1225 RPS (mean 1224 vs 824 for Runs 37–39, +49%), p50 106–126ms, p95 264–319ms, errors 0.14–0.19% (all 503). Rate limiting was disabled for these runs (RATE_LIMIT_REDIRECT_PER_MINUTE=0). | `app/middleware/redirect_fast_path.py`, `app/middleware/rate_limit.py`, `app/main.py`, `tests/integration/test_redirect_fast_path.py` | RPS target (1000) met; cumulative since Run 20 baseline: 439 → ~1224 RPS (+179%), p95 1.35s → ~0.3s. p95 is still ~3x over the 100ms target. |
 | 2026-12-18 | **Cost of the redirect rate limiter on the fast path.** Same build as Runs 40–42 but with `RATE_LIMIT_REDIRECT_PER_MINUTE=100000000` so the limiter runs (one extra Redis `EVAL` round trip per redirect) without ever rejecting. Runs 43–44: 1012 and 956 RPS (mean 984 vs 1224 with the limiter off, −20%), p95 402–430ms vs 264–319ms. The limiter is a second Redis round trip, so redirects are no longer single-round-trip when limiting is on. | — | Next: fold the rate-limit counter into the same Lua call as the cache lookup and click buffering so a limited redirect is still one round trip. Until then the production-default configuration is ~20% slower than the limiter-off numbers. |
+| 2026-12-18 | **Locust re-baseline on main @ 1fc0e7e (raw-ASGI fast path).** Runs 45–46: 500 users, 4 min each, mixed 9:1 workload, rate limits off. 118 and 161 RPS, p95 11.0s / 8.3s, errors 20.80% / 17.26%. | — | Worse than Run 10 (266 RPS, 0.21% errors, p95 2.1s): the 4-minute runs are dominated by a registration storm (register avg 65–73s, bcrypt CPU-bound), whose 503s leave users without tokens and cause ~5.3k 401s on `POST /api/v1/urls`. Redirect errors alone were 1.7–2.0%. The fast path's gains are not visible under this workload; registration/login capacity (or ramping users) must be addressed first. |
+| 2026-12-19 | **Step 4: fold the redirect rate-limit counter into the single Lua lookup call.** The counter (INCR/EXPIRE/TTL) now runs inside the same Lua script as the cache lookup and click buffering, so a rate-limited redirect is still one Redis round trip, and a request rejected by the limiter does not buffer a click. Runs 47–49 (limiter on): 1481, 1327, 1319 RPS (mean 1376), p95 217–228ms, errors 0.02–0.09%. Run 50 (limiter off, same build, A/B control): 1352 RPS, p95 218ms. So the limiter is now effectively free (the previous two-round-trip limiter cost ~20%: Runs 43–44 at 1012/956 RPS). Note the whole machine was quieter than during Runs 40–42, so absolute numbers are not comparable with those runs; compare Runs 47–49 with Run 50. | `app/cache/click_buffer.py`, `app/middleware/redirect_fast_path.py`, `app/middleware/rate_limit.py`, `app/api/redirect.py`, `tests/integration/test_redirect_fast_path.py` | Default production configuration (limiter on) now meets the 1000 RPS target with margin. p95 is ~220ms against the 100ms target. Locust mixed workload (Runs 45–46) is the open problem: bcrypt hashing blocks the event loop in register/login. |
+| 2026-12-19 | **Locust mixed workload: bcrypt off the event loop, load shedding, Postgres connections, and a faster load client.** Findings from Runs 51-58: (a) `bcrypt` (~577ms/hash in the Docker VM) ran synchronously inside `async def` register/login, blocking the whole worker; it now runs on a per-worker thread pool (`BCRYPT_WORKERS=3`) and the request is rejected with 503 + `Retry-After: 1` when 12 hashes are already queued (`BCRYPT_MAX_PENDING`), so a sign-up storm cannot starve redirects. (b) 500s in Runs 51-52 were Postgres `too many clients`: 4 workers x (pool 20 + overflow 20) exceeds `max_connections=160`; raised to 250. (c) The Locust client was itself the bottleneck (~280 RPS with `HttpUser` in one process): `locustfile.py` now uses `FastHttpUser`, retries sign-in a bounded number of times and stops authenticated traffic for users who cannot sign in; run with `--processes 4`. (d) Tests now use Redis db 15 so the dev stack's flush worker cannot drain test click counters. Result: Locust mixed workload went from 118-161 RPS with 17-21% errors (Runs 45-46) to 437 RPS with 0.90% errors (Run 58); Locust-measured redirect p50 is 49-320ms. | `app/auth/password.py`, `app/api/auth.py`, `app/middleware/error_handlers.py`, `app/database/config.py`, `docker-compose.yml`, `loadtests/locustfile.py`, `tests/conftest.py`, `tests/unit/test_password_offload.py` | Mixed workload now within the 1% error budget; p95 1.6s is far from 100ms because sign-ups (~18 hashes/s capacity) and 503 backpressure dominate the tail. Raising capacity means more CPU for hashing or a cheaper (but weaker) bcrypt cost, a product decision. |
+| 2026-12-19 | **p95 tuning sweep: workers, concurrency limit, queue timeout (Runs 59–78) + user-agent cache.** Sweep 1 (2 runs per config, limiter on): 4 workers/limit 40/5s (current) 1334, 1333 RPS p95 238–251ms; 6 workers 1661, 1363 (p95 165, 295); 8 workers 1244, 1040 (p95 295–379ms, worse: CPU oversubscribed with k6 on the same 12 cores); limit 20: 1017, 957 (worse, more 503s); limit 100: 1098, 1012 (worse, p95 423–472ms: more in-flight work, longer latency); queue timeout 1s: 1143, 1213 (worse). 6 workers was noisy, so Sweep 2 interleaved 6/4/6/4: 6 workers 1497, 1586, 1544, 1578 RPS (p95 180–212ms, 0–15 failures) vs 4 workers 1265, 1359, 1307, 1268 (p95 234–273ms, 120–232 failures). Decision: default to 6 workers; keep limit 40 and timeout 5s. 6 workers × (pool 20 + overflow 20) can reach 240 connections, so Postgres `max_connections` is raised 250 → 300. Also memoized `extract_browser_and_device` (`lru_cache`; invisible to k6 which sends one user agent, but real traffic repeats a few hundred user agents). Final Runs 79–81: 1646, 1608, 1646 RPS, p50 62–66ms, p95 162–169ms, errors 0–0.03%. Locust Run 82 (500 users, 5 users/s, FastHttpUser, 4 procs): 483 RPS, 0.70% errors, redirect p50 130ms. | `docker-compose.yml`, `Dockerfile`, `app/analytics/parser.py` | Redirect RPS now ~1620 (3.7x the Run 20 baseline of 439) and p95 ~165ms vs the 100ms target; rate limiting on. `WEB_WORKERS`, `MAX_CONCURRENT_REQUESTS`, `CONCURRENCY_TIMEOUT` are env-tunable. Next for the last 65ms of p95: profile again under the 6-worker config; k6 itself shares the 12 cores, so a separate load-generator host would give cleaner tail numbers. |
+
+---
+
+## 5. k6 Open-Model Redirect Tests (fixed arrival rate)
+
+The closed-loop test (section 2) measures saturation throughput: 500 VUs loop as fast as responses allow, so latency there is queueing delay. These runs use a constant **arrival rate** (`loadtests/redirect_rate_test.js`, `loadtests/run_k6_rate.sh`, `RATE=<rps>`), which answers the real question: *what is p95 at 1000 RPS?* All runs: 1 minute, rate limiter enabled (limit never triggers), 6 workers.
+
+| # | Date & Time | Target RPS | Total Reqs | Achieved RPS | p50 | p90 | p95 | Max | Failed | Dropped iterations | Notes |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| O1 | 2026-12-19-02h57 | 500 | 29,970 | 499 | 4.4ms | 11.5ms | 32.3ms | 10.14s | 0 | 31 | Before fix (flush on the event loop) |
+| O2 | 2026-12-19-02h58 | 1000 | 59,958 | 998 | 8.2ms | 20.9ms | 35.7ms | 10.89s | 0 | 42 | Before fix (flush on the event loop) |
+| O3 | 2026-12-19-02h59 | 1500 | 89,833 | 1493 | 25.0ms | 98.3ms | 139.7ms | 13.79s | 0 | 168 | Before fix (flush on the event loop) |
+| O4 | 2026-12-19-03h00 | 2000 | 102,685 | 1683 | 713.7ms | 1.20s | 2.50s | 13.36s | 1449 | 17317 | Before fix (flush on the event loop) |
+| O5 | 2026-12-19-03h02 | 500 | 30,001 | 500 | 5.4ms | 7.2ms | 8.3ms | 291.8ms | 0 | 0 | After fix (flush in a thread) |
+| O6 | 2026-12-19-03h03 | 1000 | 60,000 | 1000 | 8.4ms | 18.7ms | 26.7ms | 569.4ms | 0 | 0 | After fix (flush in a thread) |
+| O7 | 2026-12-19-03h04 | 1500 | 86,325 | 1436 | 112.9ms | 751.3ms | 898.9ms | 4.43s | 0 | 3681 | After fix (flush in a thread) |
+| O8 | 2026-12-19-03h05 | 2000 | 90,659 | 1477 | 923.3ms | 1.84s | 2.13s | 12.88s | 0 | 29341 | After fix (flush in a thread) |
+| O9 | 2026-12-19-03h06 | 1000 | 59,700 | 995 | 11.0ms | 31.5ms | 52.8ms | 1.00s | 0 | 301 | After fix, repeat (machine under heavy load: load avg 12-16, clicks table 9M rows) |
+| O10 | 2026-12-19-03h07 | 1500 | 76,140 | 1254 | 880.4ms | 2.04s | 2.49s | 10.87s | 0 | 13864 | After fix, repeat (machine under heavy load: load avg 12-16, clicks table 9M rows) |
+| O11 | 2026-12-19-03h08 | 1000 | 58,895 | 981 | 9.8ms | 32.3ms | 169.2ms | 1.63s | 0 | 1106 | After fix, repeat (machine under heavy load: load avg 12-16, clicks table 9M rows) |
+| O12 | 2026-12-19-03h09 | 1500 | 87,845 | 1454 | 107.3ms | 469.5ms | 572.1ms | 2.46s | 0 | 2158 | After fix, repeat (machine under heavy load: load avg 12-16, clicks table 9M rows) |
+| O13 | 2026-12-19-03h12 | 1000 | 59,962 | 997 | 8.8ms | 34.8ms | 58.7ms | 10.52s | 0 | 39 | A/B round 1: before fix |
+| O14 | 2026-12-19-03h13 | 1500 | 89,796 | 1495 | 15.0ms | 52.3ms | 78.3ms | 15.07s | 0 | 205 | A/B round 1: before fix |
+| O15 | 2026-12-19-03h15 | 1000 | 59,852 | 997 | 6.4ms | 12.4ms | 18.0ms | 1.42s | 0 | 149 | A/B round 1: after fix |
+| O16 | 2026-12-19-03h16 | 1500 | 90,001 | 1500 | 14.1ms | 38.4ms | 52.9ms | 294.2ms | 0 | 0 | A/B round 1: after fix |
+| O17 | 2026-12-19-03h17 | 1000 | 59,873 | 997 | 4.3ms | 11.6ms | 21.2ms | 18.32s | 0 | 127 | A/B round 2: before fix |
+| O18 | 2026-12-19-03h18 | 1500 | 89,957 | 1498 | 9.3ms | 27.8ms | 40.5ms | 21.58s | 0 | 44 | A/B round 2: before fix |
+| O19 | 2026-12-19-03h20 | 1000 | 60,001 | 1000 | 4.5ms | 9.5ms | 13.5ms | 1.09s | 0 | 0 | A/B round 2: after fix |
+| O20 | 2026-12-19-03h21 | 1500 | 89,989 | 1500 | 10.0ms | 24.2ms | 33.0ms | 766.3ms | 0 | 13 | A/B round 2: after fix |
+
+### Tuning log entry (2026-12-19): p95 re-profile — the tail was the click flush worker
+
+| Date | Change | Files | Expected Impact |
+|---|---|---|---|
+| 2026-12-19 | **Re-profile of p95, in two findings.** (1) *The closed-loop number overstated latency.* At a fixed 1000 RPS (open model) p95 was already 35.7ms before any change; the 162–169ms p95 in the 500-VU test is queueing at saturation (the app tops out around 1500–1650 RPS). At 500 RPS p95 was 32ms even though p90 was 11ms, and max was ~10s at every rate, which pointed at a periodic stall. (2) *Cause: `run_flush_worker_async` called the fully synchronous `flush_once` (blocking Redis SCAN/drain + Postgres batch INSERT) directly on the event loop, in each of the 6 workers every 10s.* Every in-flight request on that worker froze for the duration of the flush. Fix: run it with `asyncio.to_thread`. Interleaved A/B (old/new/old/new, 1 min each): at 1000 RPS p95 58.7 / 21.2ms → 18.0 / 13.5ms; at 1500 RPS p95 78.3 / 40.5ms → 52.9 / 33.0ms; **max latency 10–21s → 0.3–1.4s**; 0 failures, 0–149 dropped iterations. Regression test added (`tests/unit/test_flush_worker_nonblocking.py`; fails without the fix). | `app/cache/flush_worker.py`, `tests/unit/test_flush_worker_nonblocking.py`, `loadtests/redirect_rate_test.js`, `loadtests/run_k6_rate.sh` | **p95 at 1000 RPS is now ~13–27ms against the 100ms target; the 1000 RPS / p95 < 100ms / < 1% errors goal is met on the redirect path.** Capacity before queueing is ~1500 RPS. Runs O9–O12 were taken while the machine was overloaded (load average 12–16 on 12 cores, 9M-row `clicks` table) and are noisy; use the A/B rows O13–O20. |
