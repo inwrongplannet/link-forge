@@ -82,14 +82,14 @@ Client Request
 The app is created via a factory function `create_app()` in `app/main.py`. This:
 
 1. Creates a `FastAPI` instance with a `lifespan` context manager
-2. On startup, calls `initialize_database()` to run `Base.metadata.create_all()`
+2. On startup, calls `initialize_database()` to run the Alembic migrations
 3. Starts the click flush worker as an `asyncio.create_task` (not a thread)
 4. Adds the pure ASGI middleware stack, outermost first: `ConcurrencyLimiterMiddleware`, `MetricsMiddleware` (Prometheus), `RedirectFastPath`; the FastAPI router sits innermost (see Request Flow)
 5. Includes all API routers (`health`, `urls`, `redirect`, `auth`, `analytics`)
 6. Registers global exception handlers for `SQLAlchemyError`, `RequestValidationError`, and `Exception`
 7. Rate limiting is enforced by the Redis-backed limiter in `app/middleware/rate_limit.py` (no SlowAPI)
 
-Uvicorn runs with `--workers 4` in production, each worker running its own asyncio event loop with its own flush worker task.
+Uvicorn runs with 6 workers by default, each worker running its own asyncio event loop with its own flush worker task.
 
 ## Request Flow
 
@@ -108,10 +108,10 @@ MetricsMiddleware              (Prometheus request metrics)
 RedirectFastPath               (app/middleware/redirect_fast_path.py)
     │  GET /<short_code> only (single path segment; not health, ready,
     │  metrics, docs, redoc, openapi)
-    │  1. Apply the redirect rate limit
-    │  2. One Redis call: Lua script GETs the cached link and, for active
-    │     links without an expiry, buffers the click in the same call
-    │  3. Hit: answer with a raw 302, skipping FastAPI routing, dependency
+    │  1. One Redis call: a Lua script counts the request against the rate
+    │     limit, GETs the cached link and, for active links without an
+    │     expiry, buffers the click
+    │  2. Over the limit: answer 429. Hit: answer with a raw 302, skipping FastAPI routing, dependency
     │     solving and Request/Response objects
     │
     │  Anything else (cache miss, negative-cache sentinel, inactive or
@@ -151,7 +151,7 @@ link-forge/
 │   │   └── redis_client.py  # Redis singleton (sync + async_redis_client)
 │   ├── core/                # Reserved for future core config
 │   ├── database/            # Database connection & config
-│   │   ├── bootstrap.py     # create_all tables on startup
+│   │   ├── bootstrap.py     # Runs migrations on startup
 │   │   ├── config.py        # Settings (pydantic-settings)
 │   │   └── session.py       # Engine + AsyncEngine, SessionLocal + AsyncSessionLocal
 │   ├── middleware/          # ASGI middleware & error handling
@@ -181,18 +181,22 @@ link-forge/
 │   ├── api/                 # API-level tests
 │   ├── integration/         # Integration tests
 │   ├── scripts/             # Shell-based test scripts
-│   └── unit/                # Unit tests (placeholder)
+│   └── unit/                # Unit tests
 ├── loadtests/               # Performance tests
 │   ├── locustfile.py        # Locust load test
-│   └── redirect_test.js     # k6 load test
-├── .github/workflows/ci.yml # GitHub Actions CI
+│   ├── redirect_test.js     # k6 load test, flat out
+│   ├── redirect_rate_test.js # k6 load test, fixed rate
+│   └── RESULTS.md           # Every recorded run
+├── site/                    # Landing page
+├── docs/                    # This documentation
+├── .github/workflows/       # CI and image publishing
 ├── Dockerfile               # Production container image
 ├── docker-compose.yml       # Full-stack local environment
 ├── prometheus.yml           # Prometheus scrape config
 ├── alembic.ini              # Alembic configuration
 ├── requirements.txt         # Pinned Python dependencies
 ├── seed.py                  # Data seeder for load tests
-└── .env                     # Local environment variables
+└── .env.example             # Template for your local .env
 ```
 
 ## Key Design Decisions
@@ -208,7 +212,7 @@ Click data is **buffered in Redis** on every redirect (cache hit or miss) via `b
 Unknown short codes are cached with a 60-second negative cache (`__miss__` sentinel) to prevent Postgres stampedes.
 
 ### Async Concurrency with Multi-Worker Scaling
-All route handlers are `async def` and use `redis.asyncio` for non-blocking Redis I/O. The redirect hot path touches only Redis (no DB interaction on cache hits). A background `asyncio` task runs the click flush worker, which drains buffered clicks to Postgres using its own sync SQLAlchemy engine. Uvicorn runs with `--workers 4` for multi-process scaling, with each worker sharing the same PostgreSQL and Redis backends.
+All route handlers are `async def` and use `redis.asyncio` for non-blocking Redis I/O. The redirect hot path touches only Redis (no DB interaction on cache hits). A background `asyncio` task runs the click flush worker, which drains buffered clicks to Postgres in a thread, using its own sync SQLAlchemy engine, so requests never wait for it. Uvicorn runs 6 workers for multi-process scaling, with each worker sharing the same PostgreSQL and Redis backends.
 
 SQLAlchemy sessions are provided via `AsyncSession` backed by a greenlet-based async engine (wrapping psycopg3's sync driver). The sync `get_db()` dependency is retained for the flush worker and bootstrap code.
 

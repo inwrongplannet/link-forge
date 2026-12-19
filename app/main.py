@@ -50,7 +50,7 @@ async def lifespan(_: FastAPI):
 
 
 def create_app() -> FastAPI:
-    app = FastAPI(title="Link Forge", version="0.1.0", lifespan=lifespan)
+    app = FastAPI(title="Link Forge", version="1.0.0", lifespan=lifespan)
     expose_metrics(app)
     # Innermost first: fast path serves redirect cache hits before FastAPI routing.
     app.add_middleware(RedirectFastPath)

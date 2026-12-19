@@ -1,3 +1,4 @@
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,7 +10,11 @@ class Settings(BaseSettings):
     rate_limit_api_per_minute: int = 120
     rate_limit_redirect_per_minute: int = 6000
     base_url: str = "http://localhost:8000"
-    jwt_secret_key: str = "supersecretkey_please_change_in_production"
+    # Set JWT_SECRET (or JWT_SECRET_KEY); the default is public and only fit for local use.
+    jwt_secret_key: str = Field(
+        "supersecretkey_please_change_in_production",
+        validation_alias=AliasChoices("jwt_secret_key", "jwt_secret"),
+    )
     jwt_algorithm: str = "HS256"
     access_token_expire_minutes: int = 15
     refresh_token_expire_days: int = 7
