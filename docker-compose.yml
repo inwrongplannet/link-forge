@@ -19,6 +19,7 @@ services:
       - MAX_CONCURRENT_REQUESTS=${MAX_CONCURRENT_REQUESTS:-40}
       - CONCURRENCY_TIMEOUT=${CONCURRENCY_TIMEOUT:-5}
       - POOL_PRE_PING=${POOL_PRE_PING:-true}
+      - AUTH_USER_CACHE_TTL=${AUTH_USER_CACHE_TTL:-30}
     depends_on:
       db:
         condition: service_healthy
