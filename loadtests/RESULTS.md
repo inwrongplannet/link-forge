@@ -1280,3 +1280,19 @@ First creation runs made with the committed script (`loadtests/run_k6_create.sh`
 | 100 | 191.5 | 347.2ms | 1.06s | 3.09s | 0 |
 
 The 8 and 32 VU rows match the earlier A/B (~250-330 req/s). The 100 VU row is lower than the earlier 327-333 req/s with the cache on; with 20s runs on a machine shared with k6, single runs vary by about ±20% at saturation, so treat the ceiling as ~190-330 req/s, not a point value. The earlier A/B numbers in the tuning entries came from a throwaway copy of this script and have no saved reports; only the summaries are recorded.
+
+### Data note (2026-12-19): `clicks` table truncated
+
+The `clicks` table (9.8M rows, 2 GB, all synthetic load-test data from 2026-08-30 onward) was truncated before the next round of baselines and cannot be restored (no backup, WAL archiving off). Runs after this point hit a near-empty `clicks` table and are not directly comparable with earlier runs, which ran against up to 9M rows. See [GOALS.md](./GOALS.md) for the next goals and checkpoints.
+
+### Pinned-layout baseline attempt (2026-12-19, checkpoint 1): worse than unpinned
+
+First fixed-rate runs with `docker-compose.pinned.yml` (web on CPUs 0-5, redis 6, postgres 7-8) and k6 on host CPUs 10-11, on `main` @ ddd48b9, right after the `clicks` truncation above, 1 minute each, rate limits off. Reports: `docs/test_results/k6_2026-12-19-23h09_ddd48b9_rate1000`, `..23h10..rate1500`, `..23h11..rate2000` (`.json` and `.out`).
+
+| Target RPS | Total Reqs | Achieved RPS | p50 | p95 | Max | Failed | Dropped | Notes |
+| ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | :--- |
+| 1000 | 59,672 | 993.5 | 20.2ms | 203.2ms | 1.39s | 0 | 328 | pinned |
+| 1500 | 78,769 | 1292.1 | 350.5ms | 1.00s | 2.21s | 0 | 11,204 | pinned |
+| 2000 | 55,972 | 1526.3 | 365.7ms | 964.9ms | 2.55s | 0 | 16,896 | **aborted** at ~37s when the run was stopped, so the totals are partial |
+
+Compared with the unpinned runs (O15-O20: p95 13-18ms at 1000 RPS, 33-53ms at 1500 RPS, no drops), the pinned layout is clearly worse at the same rates. Likely causes, not yet verified: six workers plus their flush threads, the click flush `INSERT`s and the Docker network path share only six cores, and Redis on a single pinned core. Do not use these as baselines. Next step for checkpoint 1: try a layout with more cores for web (and Redis unpinned), measure at 1000 and 1500 RPS twice each, and keep whichever layout gives the lowest p95 and the least run-to-run spread.
