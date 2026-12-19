@@ -18,10 +18,34 @@
   <a href="https://link-forge-g8fq.netlify.app"><img src="docs/screenshots/landing.png" alt="Link Forge landing page: It worked. Then 500 users showed up." width="900"></a>
 </p>
 
-- **Short links** with your own alias, an expiry date and an on/off switch
+I built it in a weekend, put 500 users on it, and watched it break. Then I fixed what gave way, tested again, and kept going until it met every goal I'd set.
+
+## Goals
+
+**All three met**, on redirects, with the rate limiter on:
+
+| | Goal | Now |
+|---|---|---|
+| Requests per second, 500 users flat out | 1,000 | **1,646** |
+| Slowest 5% (p95), at a steady 1,000 a second | under 100 ms | **18 ms** |
+| Errors, 500 users flat out | under 1% | **0.03%** |
+
+The first build managed 50 requests a second, and a typical redirect took 9.3 seconds.
+
+**Next, when I come back to it:**
+
+- **2,500 redirects a second**, with p95 still under 100 ms. Today they start to queue at about 1,500.
+- **p95 under 100 ms with new links in the mix**, at 500 users. The last run took 1.6 s.
+
+The plan is in [GOALS.md](loadtests/GOALS.md), and every test run is in [RESULTS.md](loadtests/RESULTS.md). All of it was measured on one 12-core machine that also ran the load tests.
+
+## Features
+
+- **Short links** with random codes or your own alias, an optional expiry and an on/off switch
 - **Click analytics** by day, browser, device and referrer
-- **Accounts and rate limits** built in
-- **1,646 redirects a second** with 500 users and 0.03% errors ([how it was measured](loadtests/RESULTS.md))
+- **Accounts** with JWT access and refresh tokens
+- **Rate limits** shared by all workers, per account or per IP
+- **Monitoring** with Prometheus metrics, JSON logs and health checks
 
 ## Quick start
 
@@ -34,6 +58,15 @@ docker compose up --build -d
 ```
 
 Open <http://localhost:8080/docs> to create an account and shorten your first link. To run it without Docker, see [Deployment](docs/deployment.md).
+
+## How it works
+
+- **One Redis call per redirect.** For a cached link, one script checks the rate limit, finds the link and counts the click. PostgreSQL isn't touched.
+- **Clicks are saved in batches.** Every 10 seconds a background worker moves them from Redis to PostgreSQL.
+- **Requests queue instead of failing.** Each of the 6 workers handles 40 at once, and the rest wait up to 5 seconds.
+- **Sign-ins can't slow redirects down.** Password hashing has its own threads.
+
+More in [Architecture](docs/architecture.md).
 
 ## Documentation
 
