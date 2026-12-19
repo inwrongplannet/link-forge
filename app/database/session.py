@@ -14,7 +14,7 @@ class Base(DeclarativeBase):
 engine = create_engine(
     settings.database_url,
     future=True,
-    pool_pre_ping=True,
+    pool_pre_ping=settings.pool_pre_ping,
     pool_size=settings.pool_size,
     max_overflow=settings.max_overflow,
     pool_timeout=settings.pool_timeout,
@@ -25,7 +25,7 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 async_engine = create_async_engine(
     settings.database_url,
     future=True,
-    pool_pre_ping=True,
+    pool_pre_ping=settings.pool_pre_ping,
     pool_size=settings.pool_size,
     max_overflow=settings.max_overflow,
     pool_timeout=settings.pool_timeout,
