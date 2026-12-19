@@ -1,0 +1,16 @@
+# Optional CPU pinning for load tests, so the services stop stealing CPU from each other.
+#   docker compose -f docker-compose.yml -f docker-compose.pinned.yml up -d
+# Layout assumes a 12-CPU Docker VM: web 0-5 (one core per worker), redis 6, postgres 7-8, monitoring 9.
+# Cores 10-11 stay free; pin the load generator to them with LOADGEN_CPUS (see loadtests/*.sh).
+# Adjust the ranges if your VM has a different CPU count. Not for production.
+services:
+  web:
+    cpuset: "0-5"
+  redis:
+    cpuset: "6"
+  db:
+    cpuset: "7-8"
+  prometheus:
+    cpuset: "9"
+  grafana:
+    cpuset: "9"

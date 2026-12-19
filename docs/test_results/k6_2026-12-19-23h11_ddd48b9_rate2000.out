@@ -1,0 +1,39 @@
+
+
+  █ THRESHOLDS 
+
+    http_req_duration
+    ✗ 'p(95)<100' p(95)=964.93ms
+
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+
+
+  █ TOTAL RESULTS 
+
+    checks_total.......: 55972   1530.976561/s
+    checks_succeeded...: 100.00% 55972 out of 55972
+    checks_failed......: 0.00%   0 out of 55972
+
+    ✓ status is 302
+
+    HTTP
+    http_req_duration..............: avg=417.23ms min=4.1ms  med=365.74ms max=2.55s p(90)=826.4ms  p(95)=964.93ms
+      { expected_response:true }...: avg=417.23ms min=4.1ms  med=365.74ms max=2.55s p(90)=826.4ms  p(95)=964.93ms
+    http_req_failed................: 0.00%  0 out of 55972
+    http_reqs......................: 55972  1530.976561/s
+
+    EXECUTION
+    dropped_iterations.............: 16896  462.148574/s
+    iteration_duration.............: avg=420.33ms min=4.36ms med=370.38ms max=2.55s p(90)=830.48ms p(95)=972.49ms
+    iterations.....................: 55972  1530.976561/s
+    vus............................: 60     min=60         max=1156
+    vus_max........................: 1169   min=324        max=1169
+
+    NETWORK
+    data_received..................: 13 MB  349 kB/s
+    data_sent......................: 4.3 MB 118 kB/s
+
+
+
+time="2026-12-19T23:11:56+05:30" level=error msg="test run was aborted because k6 received a 'terminated' signal"
