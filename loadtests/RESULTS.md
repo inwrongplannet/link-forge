@@ -3,7 +3,7 @@
 This document tracks the performance metrics achieved during our load testing iterations.
 It serves as evidence of meeting our performance goals (1000 RPS, p95 < 100ms, <1% error rate).
 
-> **Last Updated**: 2026-08-30 20:30:00
+> **Last Updated**: 2026-12-19 10:30:00
 
 ---
 
@@ -93,6 +93,7 @@ It serves as evidence of meeting our performance goals (1000 RPS, p95 < 100ms, <
 | 80 | 2026-12-19-02h13 | k6 | 500 | 2 minutes | 193,048 | 0 | 1608.1 | 0.00 | 66ms | 164ms | — | 23.23s | 0.00% | — |
 | 81 | 2026-12-19-02h15 | k6 | 500 | 2 minutes | 197,618 | 61 | 1645.9 | 0.51 | 62ms | 169ms | — | 15.58s | 0.03% | — |
 | 82 | 2026-12-19-02h17 | Locust | 500 | 6 minutes | 173,855 | 1,223 | 482.7 | 3.40 | 140ms | 1.7s | 11.0s | 28.1s | 0.70% | — |
+| 83 | 2026-12-19-10h22 | Locust (pre-seeded users) | 500 | 6 minutes | 217,316 | 0 | 603.3 | 0.00 | 310ms | 1.6s | 2.1s | 4.4s | 0.00% | `docs/test_results/Locust_2026-12-19-10h22_5136dd4_seeded.html`; users pre-seeded by `loadtests/seed_users.py`; load avg 16 during run |
 
 ---
 
@@ -1114,6 +1115,25 @@ The `ConcurrencyLimiterMiddleware` semaphore queues excess requests (beyond 40 c
 | **ALL** | **Aggregated** | **157,495** | **1,417** | **350ms** | **1.6s** | **437.3** | **0.90%** |
 
 **Analysis**: All 1,417 failures are 503 overload rejections (no 500s or 401s), so this is the first Locust run under the 1% error budget. Before this branch, Runs 45-46 had 17-21% errors because synchronous bcrypt blocked the event loop. Measured bcrypt capacity in the Docker VM is ~577ms per hash, ~4.4 hashes/s per worker with 3 threads, ~18/s overall, so sign-ups are limited to ~9 users/s and the register/login tail (p95 12-13s) is the 503 backpressure working as designed.
+
+---
+
+### Run 83: 2026-12-19-10h22 (500 Users) — pre-seeded accounts (steady-state mix, no sign-up stampede)
+
+- **Host**: `http://localhost:8080`
+- **Duration**: 6 minutes
+- **Users**: 500 (spawn rate 5/s, 4 processes), each reusing an account created beforehand by `loadtests/seed_users.py`
+- **Commit**: `5136dd4`; rate limits disabled; machine load average 16 on 12 cores (Locust and the app share the CPUs)
+
+#### Per-Endpoint Statistics
+
+| Method | Endpoint | # Requests | # Failures | Med (p50) | p95 | p99 | RPS | Error Rate |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| GET | `/[short_code]` | 195,630 | 0 | 290ms | 620ms | 860ms | 543.1 | 0.00% |
+| POST | `/api/v1/urls` | 21,686 | 0 | 1.5s | 2.3s | 2.8s | 60.2 | 0.00% |
+| **ALL** | **Aggregated** | **217,316** | **0** | **310ms** | **1.6s** | **2.1s** | **603.3** | **0.00%** |
+
+**Analysis**: Removing sign-ups removed every error (Run 82: 0.70%, Run 58: 0.90%) and cut worst-case latency from 28s to 4.4s, so the sign-up stampede was the cause of the failures and the multi-second max. It was *not* the whole p95 story: the aggregate p95 of 1.6s is now set by `POST /api/v1/urls` (p50 1.5s at only 60 RPS), a genuinely slow write path that was hidden behind the sign-up noise. Redirect latency here (p50 290ms) is far above the k6 fixed-rate result (p95 13-27ms at 1000 RPS) because 4 Locust processes plus the app saturate the CPUs (load average 16); treat the Locust redirect latency as an upper bound, and the k6 open-model number as the redirect figure. **Open item**: profile `POST /api/v1/urls`.
 
 ---
 

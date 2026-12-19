@@ -182,7 +182,7 @@ It prints p50, p90, p95 and max, and saves the report in `docs/test_results/`.
 
 ### Locust: mixed traffic (`locustfile.py`)
 
-Each user signs up, logs in and creates a link, then sends 9 redirects for every new link.
+Each user logs in and creates a link, then sends 9 redirects for every new link. For a steady-state run, seed accounts first (below). Without seeded accounts, every user also signs up, which is a sign-up stampede.
 
 ```bash
 pip install locust
@@ -195,7 +195,13 @@ Open `http://localhost:8089` to start the run. To run it without the web page:
 locust -f loadtests/locustfile.py --host http://localhost:8080 --headless --processes 4 -u 500 -r 5 -t 6m
 ```
 
-Add users slowly (`-r 5`). Password hashing limits sign-ups to about 18 hashes a second on the reference machine.
+Seed accounts right before the run (tokens last 15 minutes):
+
+```bash
+python3 loadtests/seed_users.py --count 500   # writes loadtests/.locust_users.json (gitignored)
+```
+
+With that file present each simulated user reuses a seeded account. Without it, or with `LOCUST_SIGNUP=1`, every user registers, so add users slowly (`-r 5`): password hashing limits sign-ups to about 18 hashes a second on the reference machine.
 
 ### Performance Targets
 

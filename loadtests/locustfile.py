@@ -1,8 +1,20 @@
+import itertools
+import json
+import os
 import random
 import time
 import uuid
+from pathlib import Path
 
 from locust import FastHttpUser, between, task
+
+# Steady-state mode: if loadtests/.locust_users.json exists (made by loadtests/seed_users.py), every
+# simulated user reuses a pre-seeded account, so the run measures normal traffic and not sign-up
+# throughput (bcrypt caps that at ~9/s). Without the file, each user signs up (stampede mode).
+# Set LOCUST_SIGNUP=1 to force stampede mode.
+_USERS_FILE = Path(os.environ.get("LOCUST_USERS_FILE", Path(__file__).parent / ".locust_users.json"))
+SEEDED = [] if os.environ.get("LOCUST_SIGNUP") else (json.loads(_USERS_FILE.read_text()) if _USERS_FILE.exists() else [])
+_seeded_cycle = itertools.cycle(SEEDED) if SEEDED else None
 
 MAX_ATTEMPTS = 10  # a user that cannot sign in stops generating authenticated traffic
 
@@ -11,7 +23,14 @@ class LinkForgeUser(FastHttpUser):
     
     def on_start(self):
         self.short_codes = []
-        
+
+        if _seeded_cycle is not None:
+            entry = next(_seeded_cycle)
+            self.auth_headers = {"Authorization": f"Bearer {entry['token']}"}
+            self.has_token = True
+            self.short_codes.append(entry["short_code"])
+            return
+
         # Create a unique user for this locust instance
         user_hash = uuid.uuid4().hex[:8]
         username = f"user_{user_hash}"
