@@ -1202,3 +1202,29 @@ The closed-loop test (section 2) measures saturation throughput: 500 VUs loop as
 | Date | Change | Files | Expected Impact |
 |---|---|---|---|
 | 2026-12-19 | **Re-profile of p95, in two findings.** (1) *The closed-loop number overstated latency.* At a fixed 1000 RPS (open model) p95 was already 35.7ms before any change; the 162–169ms p95 in the 500-VU test is queueing at saturation (the app tops out around 1500–1650 RPS). At 500 RPS p95 was 32ms even though p90 was 11ms, and max was ~10s at every rate, which pointed at a periodic stall. (2) *Cause: `run_flush_worker_async` called the fully synchronous `flush_once` (blocking Redis SCAN/drain + Postgres batch INSERT) directly on the event loop, in each of the 6 workers every 10s.* Every in-flight request on that worker froze for the duration of the flush. Fix: run it with `asyncio.to_thread`. Interleaved A/B (old/new/old/new, 1 min each): at 1000 RPS p95 58.7 / 21.2ms → 18.0 / 13.5ms; at 1500 RPS p95 78.3 / 40.5ms → 52.9 / 33.0ms; **max latency 10–21s → 0.3–1.4s**; 0 failures, 0–149 dropped iterations. Regression test added (`tests/unit/test_flush_worker_nonblocking.py`; fails without the fix). | `app/cache/flush_worker.py`, `tests/unit/test_flush_worker_nonblocking.py`, `loadtests/redirect_rate_test.js`, `loadtests/run_k6_rate.sh` | **p95 at 1000 RPS is now ~13–27ms against the 100ms target; the 1000 RPS / p95 < 100ms / < 1% errors goal is met on the redirect path.** Capacity before queueing is ~1500 RPS. Runs O9–O12 were taken while the machine was overloaded (load average 12–16 on 12 cores, 9M-row `clicks` table) and are noisy; use the A/B rows O13–O20. |
+
+### Tuning log entry (2026-12-19): profile of `POST /api/v1/urls` (findings only, no code change yet)
+
+Run 83 showed link creation at p50 1.5s with 60 RPS of it in the mix. Profiled in isolation (rate limits off, one user, `example.com` URLs; scripts were throwaway, numbers below are from them):
+
+| Measurement | Result |
+| :--- | :--- |
+| Raw `INSERT INTO urls` inside Postgres | ~2ms; `pgbench` of that insert reaches ~5,600 inserts/s at 32 clients, so the database is not the limit |
+| One request, sequential, over HTTP | p50 34ms, p95 59ms |
+| Same request in-process inside the web container | 27ms, of which the three SQL statements are only ~7ms |
+| k6 constant VUs, 6 workers | 8 VUs: 150 req/s (p50 46ms); 32 VUs: 194 req/s (p50 116ms); 100 VUs: 184 req/s (p50 515ms) |
+| Resource use while saturated | web ~600% CPU, db ~130% CPU |
+| One profiled worker | ~67 req/s |
+
+**Finding**: creating a link has a hard ceiling of ~190 req/s, flat from 32 to 100 VUs, so extra load only adds queueing (p50 grows from 46ms to 515ms). The database is not the bottleneck; the application burns ~30ms of CPU per request (600% CPU for 190 req/s). `cProfile` shows each request issues about **12 psycopg commands for 3 real queries**, ~6 executes and ~30 socket waits, each one a trip through the event loop. Causes, in the code:
+
+1. `get_current_user` opens its own `AsyncSessionLocal` for the user lookup, and the route opens a second session via `get_async_db`: two checkouts, two BEGINs, two COMMIT/ROLLBACKs.
+2. `pool_pre_ping=True` adds a `SELECT 1` on every checkout (two per request).
+3. `create_short_url_async` calls `db.refresh(url_row)` after the commit: an extra BEGIN + SELECT only to read `created_at`.
+4. `urls.short_code` has two identical unique indexes (`ix_urls_short_code` from the model, `urls_short_code_key` from `unique=True`), so every insert maintains both.
+
+**Candidate fixes (not applied)**: reuse the route's session for the auth lookup; return `created_at` from the INSERT (`eager_defaults`/`RETURNING`) instead of refreshing; drop the duplicate index with a migration; revisit `pool_pre_ping` (it protects against stale connections after a database restart, so it needs `pool_recycle` or a retry to replace it). Each should be measured with `VUS=32` k6 on this endpoint, A/B against the numbers above.
+
+| Date | Change | Files | Expected Impact |
+|---|---|---|---|
+| 2026-12-19 | Profile only; no code changed | `loadtests/RESULTS.md` | Ranks the work: ~12 round trips and two sessions per create are the cost, not Postgres |
