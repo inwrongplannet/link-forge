@@ -32,3 +32,6 @@ eggs/
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# Locust seeded accounts (contain test tokens)
+loadtests/.locust_users.json

@@ -137,7 +137,13 @@ To run headless with multiple worker processes instead:
 locust -f loadtests/locustfile.py --host http://localhost:8080 --headless --processes 4 -u 500 -r 5 -t 6m --html docs/test_results/Locust_<timestamp>.html
 ```
 
-Use a slow spawn rate (about 5 users/s): every user registers and logs in, and bcrypt hashing (~18 hashes/s on the reference setup) is the sign-up bottleneck.
+For a steady-state run, pre-seed accounts first (tokens last 15 minutes, so seed right before the run):
+
+```bash
+python3 loadtests/seed_users.py --count 500   # writes loadtests/.locust_users.json (gitignored)
+```
+
+With that file present, each simulated user reuses a seeded account and the run measures normal traffic. Without it (or with `LOCUST_SIGNUP=1`) every user registers and logs in, which is a sign-up stampede: use a slow spawn rate (about 5 users/s), because bcrypt hashing (~18 hashes/s on the reference setup) is the bottleneck.
 
 ---
 
