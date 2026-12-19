@@ -27,7 +27,7 @@
       <a href="#journey">Journey</a>
       <a href="#repairs">Repairs</a>
       <a href="#how">Architecture</a>
-      <a href="#next">Next</a>
+      <a href="#goals">Goals</a>
       <a href="https://github.com/inwrongplannet/link-forge">GitHub ↗</a>
     </nav>
   </div>
@@ -138,7 +138,7 @@
 <!-- Journey -->
 <section class="section" id="journey">
   <div class="wrap">
-    <div class="rail">The journey <span>12 fixes · 1 dead end</span></div>
+    <div class="rail">The journey <span>13 fixes · 1 dead end</span></div>
     <div class="section-head">
       <h2>Pull until something gives. Fix it. Pull again.</h2>
       <p>Grey links held. Red ones broke. An orange weld means I fixed it and tested it again.</p>
@@ -473,7 +473,7 @@ redis.call(<span class="ok">'RPUSH'</span>, KEYS[3], click)</pre>
                 <dl class="readout" style="--state:var(--ok)"><div><dt>run</dt><dd>58</dd></div><div><dt>req/s</dt><dd>161 → 437</dd></div><div><dt>p50</dt><dd>0.35 s</dd></div><div><dt>errors</dt><dd class="ok">0.90%</dd></div></dl>
               </div>
             </div>
-            <p class="note">I also fixed the test itself, which was too slow to push the app and kept clicking after failed logins. Some of the gain is that.</p>
+            <p class="note">I also fixed the test itself, which was too slow to push the app and kept clicking after failed logins. Some of the gain is that. With accounts made beforehand, a later run handled 217,316 requests and failed none.</p>
           </div>
         </div>
       </article>
@@ -529,6 +529,33 @@ redis.call(<span class="ok">'RPUSH'</span>, KEYS[3], click)</pre>
               </div>
             </div>
             <p class="note">I ran old and new twice, taking turns. The second round improved too.</p>
+          </div>
+        </div>
+      </article>
+
+      <article class="step">
+        <svg class="link welded" aria-hidden="true"><use class="top-half" href="#broken-top"/><use class="low-half" href="#broken-bottom"/><use class="body" href="#link-held"/><use class="weld" href="#weld"/><use class="flare" href="#weld-flare"/><use class="sparks" href="#weld-sparks"/></svg>
+        <p class="when">Dec 19 · fix 13</p>
+        <h4>Making a link took three queries. Now it takes one.</h4>
+        <div class="split">
+          <div class="prose">
+            <p>With redirects fast, creating links was the slow part. The app looked up who you were, saved the link, then read it straight back, across two separate database sessions.</p>
+            <p>Now it remembers who you are for 30 seconds, and the save hands back everything it needs. I also dropped a second copy of the same index, which every new link had to update.</p>
+            <div class="files"><span>app/auth/dependencies.py</span><span>app/models/url.py</span></div>
+          </div>
+          <div class="aside">
+            <div class="panel">
+              <div class="panel-bar"><span>POST /api/v1/urls · 32 users</span><i class="lamp ok" aria-hidden="true"></i></div>
+              <div class="panel-body">
+                <dl class="rates">
+                  <div><dt>Queries, once it knows you</dt><dd class="ok">3 → 1</dd></div>
+                  <div><dt>Database sessions</dt><dd class="ok">2 → 1</dd></div>
+                  <div><dt>Copies of the index</dt><dd class="ok">2 → 1</dd></div>
+                </dl>
+                <dl class="readout" style="--state:var(--ok)"><div><dt>req/s</dt><dd>177 → 287</dd></div><div><dt>p50</dt><dd>151 → 99 ms</dd></div><div><dt>errors</dt><dd class="ok">0%</dd></div></dl>
+              </div>
+            </div>
+            <p class="note">These are short runs on a busy machine. Pushed to the limit, it landed anywhere from 190 to 330.</p>
           </div>
         </div>
       </article>
@@ -651,13 +678,13 @@ redis.call(<span class="ok">'RPUSH'</span>, KEYS[3], click)</pre>
   </div>
 </section>
 
-<!-- Next -->
-<section class="section band" id="next">
+<!-- Goals. The later ones come from loadtests/GOALS.md. -->
+<section class="section band" id="goals">
   <div class="wrap">
-    <div class="rail">Still on the bench <span>3 of 3 goals met</span></div>
-    <div class="section-head">
-      <h2>All three goals met. Here’s what still bends.</h2>
-      <p>Redirects now do what I set out to make them do, with the rate limiter on. The white mark on each gauge is the goal.</p>
+    <div class="rail">The goals <span>3 of 3 met</span></div>
+    <div class="section-head goal-head">
+      <h2>I set three goals. <em>I met all three.</em></h2>
+      <p>This is what all the breaking and fixing was for: fast redirects that hold up under load, with the rate limiter on. The white mark on each gauge is the goal.</p>
     </div>
     <div class="gauges">
       <div class="panel gauge" style="--state:var(--ok);--value:82.3%;--goal:50%">
@@ -670,12 +697,27 @@ redis.call(<span class="ok">'RPUSH'</span>, KEYS[3], click)</pre>
         <h3>Errors <span><i class="lamp" aria-hidden="true"></i>met</span></h3><strong>0.03%</strong><div class="dial" aria-hidden="true"></div><p>goal under 1%</p>
       </div>
     </div>
-    <p class="note">Speed and errors are from run 81, with 500 users pushing as hard as they can. Flat out like that, the slowest 5% took over 169 ms. The 18 ms is from a steady 1,000 requests a second, which is the goal I set. One steady run on an overloaded machine missed it, at 169 ms.</p>
-    <ul class="next">
-      <li><div><h3>Test from a second machine</h3><p>The load test and the app share the same 12 cores, so each slows the other down. Separate machines would give cleaner numbers.</p></div></li>
-      <li><div><h3>More room above 1,500</h3><p>Past about 1,500 requests a second, redirects start to queue and the waits climb fast.</p></div></li>
-      <li><div><h3>Sign-ups in a rush</h3><p>The app can check about 18 passwords a second. A bigger rush gets told to retry. Going faster means more CPU or weaker hashing.</p></div></li>
-    </ul>
+    <p class="note">Speed and errors are from run 81, with 500 users pushing as hard as they can. Flat out like that, the slowest 5% took over 169 ms. The 18 ms is from a steady 1,000 requests a second, which is the goal I set. Some steady runs on an overloaded or badly divided machine missed it.</p>
+
+    <div class="later">
+      <h3>So I’m planning two new ones.</h3>
+      <p>I’m done for now. These are the next links to forge, when I come back to it.</p>
+      <ul>
+        <li>
+          <h4>Redirects per second <span>later</span></h4>
+          <strong>2,500</strong>
+          <p>With the slowest 5% still under 100 ms.</p>
+          <p class="today">today about 1,500 before they queue</p>
+        </li>
+        <li>
+          <h4>Slowest 5%, with new links in the mix <span>later</span></h4>
+          <strong>under 100 ms</strong>
+          <p>500 users, making one new link for every nine clicks.</p>
+          <p class="today">last run 1.6 s, before fix 13</p>
+        </li>
+      </ul>
+      <p class="note">Each one has to hold three runs in a row. The plan is in <a href="https://github.com/inwrongplannet/link-forge/blob/main/loadtests/GOALS.md">GOALS.md</a>.</p>
+    </div>
   </div>
 </section>
 
