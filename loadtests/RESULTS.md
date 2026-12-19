@@ -1228,3 +1228,25 @@ Run 83 showed link creation at p50 1.5s with 60 RPS of it in the mix. Profiled i
 | Date | Change | Files | Expected Impact |
 |---|---|---|---|
 | 2026-12-19 | Profile only; no code changed | `loadtests/RESULTS.md` | Ranks the work: ~12 round trips and two sessions per create are the cost, not Postgres |
+
+### Tuning log entry (2026-12-19): `POST /api/v1/urls` round-trip fixes (~1.5-1.6x)
+
+Implements the fixes from the profile entry above. Test: k6 constant VUs for 20s against one user (script kept out of the repo, same as the profile), rate limits off, 6 workers, 1 run per cell, so treat cells as ±10%.
+
+| Build | 8 VUs req/s (p50) | 32 VUs req/s (p50 / p95) | 100 VUs req/s (p50) |
+| :--- | ---: | ---: | ---: |
+| Before (main @ b74d5d4) | 140 (55ms) | 177 (151ms / 304ms) | 159 (562ms) |
+| After, pre-ping on (default) | 203 (34ms) · 231 (29ms) | 250 (74ms / 322ms) · 241 (90ms / 254ms) | 263 (327ms) · 262 (344ms) |
+| After, `POOL_PRE_PING=false` | 205 (37ms) · 244 (28ms) | 234 (107ms / 221ms) · 293 (87ms / 175ms) | 280 (340ms) · 277 (303ms) |
+
+Changes:
+1. **One session per request.** `get_current_user` now takes its session from `get_async_db`; FastAPI caches that dependency per request, so the route reuses it. One connection checkout, BEGIN and COMMIT instead of two.
+2. **No `refresh()` after the INSERT.** `Url` has `eager_defaults=True`, so `created_at` comes back in `INSERT ... RETURNING`.
+3. **Duplicate unique index dropped** (migration `b7c8d9e0f1a2`): `urls_short_code_key` duplicated `ix_urls_short_code`.
+4. **`pool_pre_ping` is now a setting** (`POOL_PRE_PING`, default `true`). Turning it off measured within run-to-run noise (maybe +5-10%), so it stays on: it protects against stale connections after a database restart.
+
+Result: create throughput 140-177 → 203-293 req/s, p50 at 32 VUs 151ms → 74-107ms, 0 failures. Regression tests: `tests/integration/test_create_url_roundtrips.py` (one checkout and exactly SELECT + INSERT per create; fails on the old code with 3 checkouts). Not fixed: the ceiling is still ~260-290 req/s, so the remaining cost is application CPU per request (ORM, psycopg async waits, FastAPI dependencies), not round trips. Next candidate: a Core/raw-SQL insert path or caching the authenticated user lookup (needs a decision on revocation semantics).
+
+| Date | Change | Files | Expected Impact |
+|---|---|---|---|
+| 2026-12-19 | Shared auth/route session, RETURNING instead of refresh, duplicate index dropped, `POOL_PRE_PING` setting | `app/auth/dependencies.py`, `app/models/url.py`, `app/services/url_service.py`, `app/database/{config,session}.py`, `docker-compose.yml`, `migrations/versions/b7c8d9e0f1a2_*.py` | Link creation ~190 → ~260-290 req/s; p50 at 32 VUs about halved |

@@ -45,8 +45,7 @@ async def create_short_url_async(db: AsyncSession, original_url: str, user_id=No
         url_row = Url(original_url=original_url, short_code=code, user_id=user_id, expires_at=expires_at)
         db.add(url_row)
         try:
-            await db.commit()
-            await db.refresh(url_row)
+            await db.commit()  # expire_on_commit=False and eager_defaults keep url_row fully loaded
             return url_row
         except IntegrityError:
             await db.rollback()

@@ -24,6 +24,7 @@ class Settings(BaseSettings):
     max_overflow: int = 20
     pool_timeout: int = 5
     pool_recycle: int = 1800
+    pool_pre_ping: bool = True  # one extra SELECT 1 per connection checkout; guards against stale connections
 
     # Concurrent bcrypt hashes per worker (hashing runs off the event loop)
     bcrypt_workers: int = 3
