@@ -1250,3 +1250,21 @@ Result: create throughput 140-177 → 203-293 req/s, p50 at 32 VUs 151ms → 74-
 | Date | Change | Files | Expected Impact |
 |---|---|---|---|
 | 2026-12-19 | Shared auth/route session, RETURNING instead of refresh, duplicate index dropped, `POOL_PRE_PING` setting | `app/auth/dependencies.py`, `app/models/url.py`, `app/services/url_service.py`, `app/database/{config,session}.py`, `docker-compose.yml`, `migrations/versions/b7c8d9e0f1a2_*.py` | Link creation ~190 → ~260-290 req/s; p50 at 32 VUs about halved |
+
+### Tuning log entry (2026-12-19): cache the authenticated user lookup (~+10%)
+
+Every authenticated request ran `SELECT ... FROM users WHERE id = ...`. `get_current_user` now caches the user (id, username, email; never `password_hash`) in Redis under `auth:user:<id>` for `AUTH_USER_CACHE_TTL` seconds (default 30, `0` disables). A cache hit leaves link creation with only the INSERT. Redis errors fall back to the database. Only `current_user.id` is used by any route today, and there is no user delete/update endpoint; if one is added it must call `invalidate_cached_user()`.
+
+Interleaved A/B of `POST /api/v1/urls` (same build, `AUTH_USER_CACHE_TTL` 0 vs 30, k6 constant VUs 20s, rate limits off, 6 workers, ±10% noise):
+
+| VUs | cache off (run 1 · run 2) req/s | cache on (run 1 · run 2) req/s | p50 off → on |
+| ---: | ---: | ---: | ---: |
+| 8 | 220 · 252 | 215 · 293 | 33 / 27ms → 32 / 24ms |
+| 32 | 275 · 288 | 312 · 302 | 112 / 101ms → 90 / 58ms |
+| 100 | 240 · 309 | 328 · 333 | 371 / 302ms → 271 / 270ms |
+
+0 failures in all runs. Net: roughly +8% at 8-32 VUs and +20% at 100 VUs; the lookup was a small part of the cost, so the ceiling is still ~300-330 req/s (application CPU in the ORM/FastAPI path). **Trade-off**: a user deleted directly in the database stays authenticated for up to the TTL (tested in `tests/integration/test_auth_user_cache.py`). 8 new tests; suite is 37 passed.
+
+| Date | Change | Files | Expected Impact |
+|---|---|---|---|
+| 2026-12-19 | Redis cache for the authenticated user lookup, `AUTH_USER_CACHE_TTL` (default 30s, 0 disables) | `app/auth/dependencies.py`, `app/database/config.py`, `docker-compose.yml`, `tests/integration/test_auth_user_cache.py` | One fewer query per authenticated request; creates ~260-290 → ~300-330 req/s |

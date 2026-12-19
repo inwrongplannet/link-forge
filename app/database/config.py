@@ -26,6 +26,9 @@ class Settings(BaseSettings):
     pool_recycle: int = 1800
     pool_pre_ping: bool = True  # one extra SELECT 1 per connection checkout; guards against stale connections
 
+    # Seconds an authenticated user stays cached in Redis (0 disables). Deleting a user needs invalidate_cached_user().
+    auth_user_cache_ttl: int = 30
+
     # Concurrent bcrypt hashes per worker (hashing runs off the event loop)
     bcrypt_workers: int = 3
     bcrypt_max_pending: int = 12  # queued + running hashes per worker before login/register return 503
