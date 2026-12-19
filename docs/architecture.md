@@ -207,7 +207,7 @@ Redirects use a **cache-aside** (lazy-loading) strategy with Redis. On a redirec
 2. On cache miss, query PostgreSQL, populate Redis with a 300-second TTL
 3. On URL update/delete, the corresponding cache key is invalidated immediately
 
-Click data is **buffered in Redis** on every redirect (cache hit or miss) via `buffer_click()`, which uses a single Redis pipeline to `INCR` the click counter and `RPUSH` the event details. A background flush worker drains these buffers every 10 seconds and batch-writes to Postgres. This removes all DB writes from the redirect hot path, eliminating row-lock contention.
+Click data is **buffered in Redis** on every redirect (cache hit or miss) by a Lua script that does the `INCR` on the click counter and the `RPUSH` of the event details in the same Redis call that checks the rate limit and reads the cached link (see `app/middleware/redirect_fast_path.py` and `lookup_and_buffer_click_async()`; `buffer_click()` remains for other callers). A background flush worker drains these buffers every 10 seconds and batch-writes to Postgres. This removes all DB writes from the redirect hot path, eliminating row-lock contention.
 
 Unknown short codes are cached with a 60-second negative cache (`__miss__` sentinel) to prevent Postgres stampedes.
 

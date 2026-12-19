@@ -53,6 +53,17 @@ This migration was generated after removing the `country` field from the `Click`
 - **Upgrade:** Creates `ix_clicks_url_id_clicked_at` on `clicks (url_id, clicked_at)`
 - **Downgrade:** Drops that index
 
+### Revision 4: `b7c8d9e0f1a2` — Drop duplicate unique constraint on `urls.short_code`
+
+- **Created:** 2026-12-19
+- **Parent:** `a1b2c3d4e5f6`
+- **Upgrade:** `ALTER TABLE urls DROP CONSTRAINT IF EXISTS urls_short_code_key`, then makes sure `ix_urls_short_code` exists
+- **Downgrade:** Re-adds `urls_short_code_key`
+
+The initial migration declared `short_code` both `UNIQUE` inline and with a unique index, so every insert maintained two identical indexes. Dropping one speeds up link creation.
+
+> The test suite runs `alembic upgrade head` against the configured database, so running `pytest` applies new migrations to your development database.
+
 ---
 
 ## Common Commands

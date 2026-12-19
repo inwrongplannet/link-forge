@@ -24,6 +24,8 @@ Database configuration is managed through the `Settings` class in `app/database/
 | `CONCURRENCY_TIMEOUT` | Seconds a request may queue before a `503` | `5` |
 | `POOL_SIZE` / `MAX_OVERFLOW` | Database connections per worker, and extra ones under load | `20` / `20` |
 | `POOL_TIMEOUT` / `POOL_RECYCLE` | Seconds to wait for a connection, and to keep one | `5` / `1800` |
+| `POOL_PRE_PING` | Test each connection with `SELECT 1` before using it. Guards against stale connections after a database restart; turning it off measured within noise on link creation, so it stays on | `true` |
+| `AUTH_USER_CACHE_TTL` | Seconds a signed-in user is cached in Redis (`0` turns it off). See [Redis Cache](#redis-cache) | `30` |
 | `BCRYPT_WORKERS` | Threads per worker for password hashing | `3` |
 | `BCRYPT_MAX_PENDING` | Hashes queued or running per worker before sign-in returns `503` | `12` |
 
@@ -34,18 +36,22 @@ Docker Compose also reads `WEB_WORKERS`, the number of uvicorn workers (default 
 Defined in `app/database/session.py`:
 
 ```python
-# Sync engine — used by flush worker, bootstrap, and test fixtures
-engine = create_engine(DATABASE_URL, future=True, pool_pre_ping=True)
+# Sync engine — used by bootstrap and test fixtures (the flush worker has its own small sync engine)
+engine = create_engine(
+    settings.database_url, future=True, pool_pre_ping=settings.pool_pre_ping,
+    pool_size=settings.pool_size, max_overflow=settings.max_overflow,
+    pool_timeout=settings.pool_timeout, pool_recycle=settings.pool_recycle,
+)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 
-# Async engine — used by async route handlers via greenlet-based AsyncSession
-async_engine = create_async_engine(AsyncDATABASE_URL, future=True, pool_pre_ping=True)
-AsyncSessionLocal = sessionmaker(async_engine, class_=AsyncSession, expire_on_commit=False)
+# Async engine — used by async route handlers via greenlet-based AsyncSession (same pool settings)
+async_engine = create_async_engine(settings.database_url, future=True, pool_pre_ping=settings.pool_pre_ping, ...)
+AsyncSessionLocal = async_sessionmaker(async_engine, class_=AsyncSession, expire_on_commit=False)
 ```
 
-- **Sync `engine`**: Direct psycopg3 driver. Used by the flush worker and Alembic migrations.
+- **Sync `engine`**: Direct psycopg3 driver. Used by bootstrap and the test fixtures. The flush worker builds its own small sync engine (pool of 2 plus 2 extra) so flushing never competes with requests for connections.
 - **Async `async_engine`**: Uses `sqlalchemy.ext.asyncio` with psycopg3 via a greenlet shim. Non-blocking I/O for async route handlers.
-- **`pool_pre_ping=True`**: Validates connections before use, recovering from stale connections.
+- **`pool_pre_ping`**: Validates connections before use, recovering from stale connections (setting `POOL_PRE_PING`, default on).
 - **`future=True`**: Uses SQLAlchemy 2.0-style engine.
 - **`autocommit=False, autoflush=False`**: Explicit transaction control.
 
@@ -67,11 +73,10 @@ The `get_async_db()` async generator is the primary dependency for async route h
 ```python
 async def get_async_db() -> AsyncGenerator[AsyncSession, None]:
     async with AsyncSessionLocal() as session:
-        try:
-            yield session
-        finally:
-            await session.close()
+        yield session
 ```
+
+FastAPI caches a dependency for the length of one request, so `get_current_user` and the route handler **share one session** (one connection checkout and one transaction). Code that opens `AsyncSessionLocal()` itself, such as the redirect cache-miss path, gets its own.
 
 The tests override `get_async_db` in the `client` fixture (see [testing.md](./testing.md)).
 
@@ -102,7 +107,7 @@ All models inherit from `app.database.session.Base` (SQLAlchemy `DeclarativeBase
 | `id` | `UUID` | Primary key, auto-generated (`uuid4`) |
 | `user_id` | `UUID` | Foreign key → `users.id`, nullable, indexed (`ix_urls_user_id`) |
 | `original_url` | `TEXT` | The destination URL |
-| `short_code` | `VARCHAR(16)` | Unique, indexed (`ix_urls_short_code`) |
+| `short_code` | `VARCHAR(16)` | Unique, via the unique index `ix_urls_short_code` |
 | `expires_at` | `TIMESTAMP WITH TIME ZONE` | Nullable |
 | `click_count` | `INTEGER` | Default: `0` |
 | `is_active` | `BOOLEAN` | Default: `true` |
@@ -111,6 +116,8 @@ All models inherit from `app.database.session.Base` (SQLAlchemy `DeclarativeBase
 **Indexes:**
 - `ix_urls_short_code` — Unique index on `short_code` (primary lookup for redirects)
 - `ix_urls_user_id` — Non-unique index on `user_id` (dashboard queries)
+
+The initial migration also created an inline `UNIQUE` constraint (`urls_short_code_key`) on `short_code`, a second identical index that every insert had to maintain. Migration `b7c8d9e0f1a2` drops it. `created_at` is returned by the `INSERT` itself (`eager_defaults`), so creating a link needs no follow-up `SELECT`.
 
 ### `clicks` Table (`app/models/click.py`)
 
@@ -157,7 +164,18 @@ Redis is used as a **cache-aside** store for redirect lookups.
 - **Key format:** `url:{short_code}`
 - **Value:** JSON string `{"id": "...", "original_url": "...", "is_active": true/false}`
 - **TTL:** 300 seconds (5 minutes)
+- **Negative cache:** unknown codes are stored as `__miss__` for 60 seconds
 - **Invalidation:** Cache keys are deleted on `PATCH` or `DELETE` of the URL
+
+### Other Redis keys
+
+| Key | Holds | Lifetime |
+|---|---|---|
+| `auth:user:{user_id}` | JSON `{username, email}` of a signed-in user, so authenticated requests skip the `users` query. Never holds `password_hash`. If Redis errors, the lookup falls back to Postgres | `AUTH_USER_CACHE_TTL` (30s) |
+| `clicks:count:{short_code}`, `clicks:events:{short_code}` | Buffered click counter and event list, drained to Postgres by the flush worker | Until flushed (every 10s) |
+| `rl:{scope}:{identity}` | Rate-limit counter, one per scope and IP or user | 60s window |
+
+A user deleted straight in the database stays signed in for up to `AUTH_USER_CACHE_TTL` seconds. Any code that deletes, disables or renames a user must call `invalidate_cached_user()` (`app/auth/dependencies.py`).
 
 ### Cache Metrics
 

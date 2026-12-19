@@ -132,6 +132,18 @@ Uses SQLAlchemy `before_cursor_execute` event listener to count SQL queries.
 - Login with wrong password returns 401
 - User B cannot edit User A's URL (403)
 
+#### `test_create_url_roundtrips.py`
+
+- Creating a link uses one connection checkout (auth and the route share a session) and exactly a `SELECT` plus an `INSERT` (no refresh)
+- The response carries the server defaults (`created_at`, `click_count`, `is_active`)
+
+#### `test_auth_user_cache.py`
+
+- The second authenticated request skips the user query
+- A cached user stays valid after deletion until the entry is invalidated (the documented trade-off)
+- `invalidate_cached_user()` removes the entry; `AUTH_USER_CACHE_TTL=0` turns the cache off
+- Redis errors fall back to the database; an unknown user gets `401` and is not cached
+
 #### `test_urls_api.py`
 
 - Create URL returns short code
@@ -179,6 +191,16 @@ RATE=1000 loadtests/run_k6_rate.sh
 ```
 
 It prints p50, p90, p95 and max, and saves the report in `docs/test_results/`.
+
+### k6: link creation (`create_url_test.js`)
+
+One signed-in user creates links in a loop. This is the slowest endpoint, because every request writes to the database. It needs `RATE_LIMIT_API_PER_MINUTE=0`:
+
+```bash
+VUS=32 loadtests/run_k6_create.sh
+```
+
+It prints requests/s, p50, p95 and max, and saves the report in `docs/test_results/` (`k6_<time>_<sha>_create<VUS>.json`).
 
 ### Locust: mixed traffic (`locustfile.py`)
 
