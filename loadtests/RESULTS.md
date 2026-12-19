@@ -3,7 +3,7 @@
 This document tracks the performance metrics achieved during our load testing iterations.
 It serves as evidence of meeting our performance goals (1000 RPS, p95 < 100ms, <1% error rate).
 
-> **Last Updated**: 2026-12-19 10:30:00
+> **Last Updated**: 2026-12-19 23:10:00
 
 ---
 
@@ -1268,3 +1268,15 @@ Interleaved A/B of `POST /api/v1/urls` (same build, `AUTH_USER_CACHE_TTL` 0 vs 3
 | Date | Change | Files | Expected Impact |
 |---|---|---|---|
 | 2026-12-19 | Redis cache for the authenticated user lookup, `AUTH_USER_CACHE_TTL` (default 30s, 0 disables) | `app/auth/dependencies.py`, `app/database/config.py`, `docker-compose.yml`, `tests/integration/test_auth_user_cache.py` | One fewer query per authenticated request; creates ~260-290 → ~300-330 req/s |
+
+### Reference runs (2026-12-19): link creation on `main` @ 0a83845, kept reports
+
+First creation runs made with the committed script (`loadtests/run_k6_create.sh`); reports are in `docs/test_results/k6_2026-12-19-22h59_0a83845_create{8,32,100}.{json,out}`. Same setup as the tuning entries above (rate limits off, 6 workers, 20s per run, one run per row).
+
+| VUs | Req/s | p50 | p95 | Max | Failed |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 8 | 257.8 | 25.6ms | 45.8ms | 628.6ms | 0 |
+| 32 | 286.9 | 99.0ms | 177.3ms | 539.7ms | 0 |
+| 100 | 191.5 | 347.2ms | 1.06s | 3.09s | 0 |
+
+The 8 and 32 VU rows match the earlier A/B (~250-330 req/s). The 100 VU row is lower than the earlier 327-333 req/s with the cache on; with 20s runs on a machine shared with k6, single runs vary by about ±20% at saturation, so treat the ceiling as ~190-330 req/s, not a point value. The earlier A/B numbers in the tuning entries came from a throwaway copy of this script and have no saved reports; only the summaries are recorded.

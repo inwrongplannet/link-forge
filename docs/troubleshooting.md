@@ -83,6 +83,12 @@ redis-cli DEL "url:<short_code>"
 
 **Fix:** Ensure you're using the `access_token` in the `Authorization: Bearer` header, and the `refresh_token` only in the `/api/v1/auth/refresh` body.
 
+### A deleted user can still call the API for a few seconds
+
+**Cause:** Signed-in users are cached in Redis (`auth:user:{id}`) for `AUTH_USER_CACHE_TTL` seconds (default 30), so a user deleted straight in the database stays valid until the entry expires.
+
+**Fix:** Wait for the TTL, delete the key (`redis-cli DEL auth:user:<user_id>`), or call `invalidate_cached_user(user_id)` from the code that deletes users. Set `AUTH_USER_CACHE_TTL=0` to turn the cache off.
+
 ### `403 Forbidden: You do not own this URL`
 
 **Cause:** Attempting to update or delete a URL owned by a different user.
@@ -108,7 +114,7 @@ redis-cli DEL "url:<short_code>"
 
 ### `alembic.util.exc.CommandError: Can't locate revision`
 
-**Cause:** The database's `alembic_version` table points to a revision that doesn't exist in the `migrations/versions/` directory.
+**Cause:** The database's `alembic_version` table points to a revision that doesn't exist in the `migrations/versions/` directory. This also happens when an older build starts against a database that a newer build (or `pytest`, which runs `alembic upgrade head`) already migrated. Run `alembic downgrade <older revision>` before starting the older build.
 
 **Fix:**
 ```bash

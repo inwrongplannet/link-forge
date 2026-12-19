@@ -13,8 +13,10 @@ Provides `get_current_user()`, an **async** FastAPI `Depends` callable used to p
 1. Extracts the Bearer token from the `Authorization` header via `HTTPBearer()`
 2. Decodes the JWT using `decode_token()`
 3. Validates the token type is `"access"` (rejects refresh tokens)
-4. Looks up the user by `claims["sub"]` (user UUID) using `get_async_db()` and `AsyncSession`
+4. Looks the user up by `claims["sub"]` (user UUID). A Redis cache (`auth:user:{id}`, `AUTH_USER_CACHE_TTL`, default 30s) answers first; on a miss, or if Redis errors, it queries Postgres with the request's shared `get_async_db()` session and caches the result. A cache hit returns a detached `User` carrying only `id`, `username` and `email`
 5. Raises `401 Unauthorized` if the token is invalid/expired or the user no longer exists
+
+`invalidate_cached_user(user_id)` removes the cache entry. Call it wherever a user is deleted, disabled or renamed; a user deleted directly in the database stays valid for up to the TTL.
 
 ### `jwt.py` — JWT Token Management
 
@@ -98,6 +100,10 @@ Buffers a click event in Redis using a pipeline:
 **`buffer_click_async(short_code, url_id, ip_address, browser, device, referrer, clicked_at)`**
 
 Async wrapper that takes the module-level `async_redis_client` and calls the same pipeline logic with `await`.
+
+**`lookup_and_buffer_click_async(r, short_code, miss_sentinel, ip, browser, device, referrer, rate_key, rate_limit, rate_window)`**
+
+The redirect hot path. One Lua call counts the request against the rate limit (`INCR`/`EXPIRE`/`TTL`), reads the cached link (`GET url:{code}`), and, if the link is cached and the limit is not exceeded, buffers the click (`INCR` plus `RPUSH`). Returns `(cached_value_or_None, click_buffered, rate_count, rate_ttl)`. A request over the limit buffers no click. Used by `RedirectFastPath` and the `/{short_code}` route.
 
 **`drain_click_buffer(r, short_code) -> (delta, events)`**
 
