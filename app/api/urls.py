@@ -1,7 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from sqlalchemy import asc, delete, desc, or_, select
+from sqlalchemy import asc, case, delete, desc, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.cache.redis_client as redis_module
@@ -12,7 +12,7 @@ from app.middleware.rate_limit import rate_limit
 from app.models.click import Click
 from app.models.url import Url
 from app.models.user import User
-from app.schemas.url import UrlCreateRequest, UrlResponse, UrlUpdateRequest
+from app.schemas.url import UrlCreateRequest, UrlResponse, UrlSummary, UrlUpdateRequest
 from app.services.url_service import create_short_url_async
 
 router = APIRouter(prefix="/api/v1/urls", tags=["urls"], dependencies=[Depends(rate_limit("api", "rate_limit_api_per_minute"))])
@@ -86,8 +86,21 @@ async def delete_url(url_id: uuid.UUID, current_user: User = Depends(get_current
 
 ALLOWED_SORT_FIELDS = {"created_at", "click_count", "short_code"}
 
+@router.get("/summary", response_model=UrlSummary)
+async def my_summary(current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_async_db)):
+    """Totals across all of the user's links. Clicks are as of the last flush (about 10 seconds behind)."""
+    row = (await db.execute(
+        select(
+            func.count(Url.id),
+            func.coalesce(func.sum(case((Url.is_active.is_(True), 1), else_=0)), 0),
+            func.coalesce(func.sum(Url.click_count), 0),
+        ).where(Url.user_id == current_user.id)
+    )).one()
+    return UrlSummary(total_links=row[0], active_links=int(row[1]), total_clicks=int(row[2]))
+
 @router.get("", response_model=list[UrlResponse])
 async def list_my_urls(
+    response: Response,
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_async_db),
     q: str | None = Query(None, description="Search original_url or short_code"),
@@ -103,7 +116,11 @@ async def list_my_urls(
     
     if q:
         stmt = stmt.where(or_(Url.original_url.ilike(f"%{q}%"), Url.short_code.ilike(f"%{q}%")))
-        
+
+    # Total matches, so clients can show "page 2 of 7".
+    total = (await db.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
+    response.headers["X-Total-Count"] = str(total)
+
     sort_column = getattr(Url, sort_by)
     stmt = stmt.order_by(desc(sort_column) if order == "desc" else asc(sort_column))
     
