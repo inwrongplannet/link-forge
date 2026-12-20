@@ -17,10 +17,16 @@ export interface Analytics {
   top_referrers: Record<string, number>;
 }
 
+export interface Summary { total_links: number; active_links: number; total_clicks: number }
+
 export type ListParams = { q?: string; sort_by?: string; order?: string; page?: number; page_size?: number };
 
+export interface FieldError { field: string; message: string }
+
+// message is the server's own wording. Screens show messages.ts explain() instead, which uses
+// status, fields and retryAfter to say something more useful.
 export class ApiError extends Error {
-  constructor(public status: number, message: string) {
+  constructor(public status: number, message: string, public fields: FieldError[] = [], public retryAfter?: number) {
     super(message);
   }
 }
@@ -44,21 +50,17 @@ export const tokens = {
 let onSignedOut: () => void = () => {};
 export function setSignedOutHandler(fn: () => void) { onSignedOut = fn; }
 
-function friendlyError(status: number, body: any, res: Response): string {
-  if (status === 429 || status === 503) {
-    const wait = res.headers.get("Retry-After");
-    const when = wait ? `Try again in ${wait} seconds.` : "Try again in a moment.";
-    return status === 429 ? `Too many requests. ${when}` : `The server is busy. ${when}`;
-  }
-  // Validation errors come as {details: [{field, message}]}, everything else as {detail} or {message}.
-  if (Array.isArray(body?.details)) {
-    return body.details
-      .map((d: any) => String(d.message ?? "Invalid value").replace(/^Value error, /, "").replace(/\.?$/, "."))
-      .join(" ");
-  }
-  if (typeof body?.detail === "string") return body.detail;
-  if (typeof body?.message === "string") return body.message;
-  return "Something went wrong. Try again.";
+function parseError(status: number, body: any, res: Response): ApiError {
+  const retryAfter = Number(res.headers.get("Retry-After")) || undefined;
+  // Validation errors come as {details: [{field, message}]}, others as {detail} or {message}.
+  const fields: FieldError[] = Array.isArray(body?.details)
+    ? body.details.map((d: any) => ({ field: String(d.field ?? ""), message: String(d.message ?? "") }))
+    : [];
+  const text = fields.length
+    ? fields.map((f) => f.message).join(" ")
+    : typeof body?.detail === "string" ? body.detail
+    : typeof body?.message === "string" ? body.message : "";
+  return new ApiError(status, text, fields, retryAfter);
 }
 
 let refreshing: Promise<boolean> | null = null;
@@ -75,19 +77,21 @@ async function refreshTokens(): Promise<boolean> {
   })
     .then(async (res) => {
       if (res.status === 401 || res.status === 422) return false;
-      if (!res.ok) throw new ApiError(res.status, friendlyError(res.status, null, res));
+      if (!res.ok) throw parseError(res.status, null, res);
       const data = await res.json();
       tokens.set(data.access_token, data.refresh_token);
       return true;
     })
     .catch((e) => {
-      throw e instanceof ApiError ? e : new ApiError(0, "Can't reach the server. Check your connection.");
+      throw e instanceof ApiError ? e : new ApiError(0, "");
     })
     .finally(() => { refreshing = null; });
   return refreshing;
 }
 
-async function request<T>(path: string, init: RequestInit = {}, auth = true, retry = true): Promise<T> {
+async function request<T>(path: string, init?: RequestInit, auth?: boolean, retry?: boolean): Promise<T>;
+async function request<T>(path: string, init: RequestInit, auth: boolean, retry: boolean, withHeaders: true): Promise<{ data: T; headers: Headers }>;
+async function request<T>(path: string, init: RequestInit = {}, auth = true, retry = true, withHeaders = false): Promise<any> {
   const headers = new Headers(init.headers);
   if (init.body) headers.set("Content-Type", "application/json");
   if (auth && tokens.access) headers.set("Authorization", `Bearer ${tokens.access}`);
@@ -96,20 +100,20 @@ async function request<T>(path: string, init: RequestInit = {}, auth = true, ret
   try {
     res = await fetch(path, { ...init, headers });
   } catch {
-    throw new ApiError(0, "Can't reach the server. Check your connection.");
+    throw new ApiError(0, "");
   }
 
   if (res.status === 401 && auth && retry) {
-    if (await refreshTokens()) return request<T>(path, init, auth, false);
+    if (await refreshTokens()) return request<T>(path, init, auth, false, withHeaders as true);
     tokens.clear();
     onSignedOut();
-    throw new ApiError(401, "Your session expired. Sign in again.");
+    throw new ApiError(401, "session expired");
   }
   if (res.status === 204) return undefined as T;
 
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(res.status, friendlyError(res.status, body, res));
-  return body as T;
+  if (!res.ok) throw parseError(res.status, body, res);
+  return withHeaders ? { data: body as T, headers: res.headers } : (body as T);
 }
 
 const json = (data: unknown) => JSON.stringify(data);
@@ -124,19 +128,23 @@ export const api = {
     await request("/api/v1/auth/register", { method: "POST", body: json({ username, email, password }) }, false);
     await api.login(email, password);
   },
-  listLinks(p: ListParams) {
+  async listLinks(p: ListParams): Promise<{ links: Link[]; total: number }> {
     const qs = new URLSearchParams();
     Object.entries(p).forEach(([k, v]) => { if (v !== undefined && v !== "") qs.set(k, String(v)); });
-    return request<Link[]>(`/api/v1/urls?${qs}`);
+    const { data, headers } = await request<Link[]>(`/api/v1/urls?${qs}`, {}, true, true, true);
+    return { links: data, total: Number(headers.get("X-Total-Count") ?? data.length) };
+  },
+  summary() {
+    return request<Summary>("/api/v1/urls/summary");
+  },
+  updateLink(id: string, patch: { original_url?: string; expires_at?: string | null; is_active?: boolean }) {
+    return request<Link>(`/api/v1/urls/${id}`, { method: "PATCH", body: json(patch) });
   },
   createLink(original_url: string, custom_alias?: string, expires_at?: string) {
     return request<Link>("/api/v1/urls", {
       method: "POST",
       body: json({ original_url, custom_alias: custom_alias || null, expires_at: expires_at || null }),
     });
-  },
-  setActive(id: string, is_active: boolean) {
-    return request<Link>(`/api/v1/urls/${id}`, { method: "PATCH", body: json({ is_active }) });
   },
   deleteLink(id: string) {
     return request<void>(`/api/v1/urls/${id}`, { method: "DELETE" });

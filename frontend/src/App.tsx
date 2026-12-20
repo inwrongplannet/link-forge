@@ -1,5 +1,6 @@
 import { Link, Navigate, Route, Routes } from "react-router-dom";
 import { useAuth } from "./auth";
+import { JOURNEY_URL } from "./config";
 import LoginPage from "./pages/LoginPage";
 import LinksPage from "./pages/LinksPage";
 import LinkDetailPage from "./pages/LinkDetailPage";
@@ -13,6 +14,7 @@ function Shell({ children }: { children: React.ReactNode }) {
           Link Forge
         </Link>
         <div className="who">
+          <a href={JOURNEY_URL} target="_blank" rel="noopener noreferrer">See the journey</a>
           {email && <span>{email}</span>}
           <button className="ghost" onClick={signOut}>Sign out</button>
         </div>
