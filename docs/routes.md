@@ -131,6 +131,12 @@ Create a new shortened URL.
 
 ---
 
+### `GET /api/v1/urls/summary`
+
+Totals across all of your links: `{total_links, active_links, total_clicks}`. Clicks are as of the last flush, about 10 seconds behind.
+
+---
+
 ### `GET /api/v1/urls`
 
 List the authenticated user's URLs with search, sort, and pagination.
@@ -147,7 +153,7 @@ List the authenticated user's URLs with search, sort, and pagination.
 **Responses:**
 | Status | Description |
 |---|---|
-| `200 OK` | Returns `list[UrlResponse]`. |
+| `200 OK` | Returns `list[UrlResponse]`. The `X-Total-Count` header holds the number of links that match `q`, across all pages. |
 | `400 Bad Request` | Invalid `sort_by` field. |
 
 ---

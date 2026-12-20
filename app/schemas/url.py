@@ -34,6 +34,11 @@ class UrlResponse(BaseModel):
     class Config:
         from_attributes = True
 
+class UrlSummary(BaseModel):
+    total_links: int
+    active_links: int
+    total_clicks: int
+
 class UrlUpdateRequest(BaseModel):
     original_url: HttpUrl | None = None
     is_active: bool | None = None

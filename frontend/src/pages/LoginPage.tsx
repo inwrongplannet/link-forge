@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react";
-import { api, ApiError } from "../api";
+import { api } from "../api";
+import { JOURNEY_URL } from "../config";
+import { explain } from "../messages";
 import { useAuth } from "../auth";
 
 export default function LoginPage() {
@@ -20,7 +22,7 @@ export default function LoginPage() {
       else await api.login(email, password);
       setSignedIn(email);
     } catch (err) {
-      setError(err instanceof ApiError ? err.message : "Something went wrong. Try again.");
+      setError(explain(err, mode === "signup" ? "signUp" : "signIn"));
     } finally {
       setBusy(false);
     }
@@ -66,6 +68,7 @@ export default function LoginPage() {
             {busy ? "Working…" : mode === "signup" ? "Create account" : "Sign in"}
           </button>
         </form>
+        <p className="journey"><a href={JOURNEY_URL} target="_blank" rel="noopener noreferrer">See the journey: how Link Forge was built</a></p>
       </div>
     </div>
   );
