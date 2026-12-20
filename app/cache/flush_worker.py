@@ -82,7 +82,11 @@ def _flush_counters(deltas: dict[str, int], engine) -> None:
 
 
 def _flush_events(events: list[dict], engine) -> None:
-    """Batch INSERT click events into the clicks table."""
+    """Batch INSERT click events into the clicks table.
+
+    Events for links that no longer exist are skipped. A plain INSERT would hit the
+    foreign key and lose the whole batch, including the clicks of every other link.
+    """
     if not events:
         return
 
@@ -102,7 +106,9 @@ def _flush_events(events: list[dict], engine) -> None:
         conn.execute(
             text(
                 "INSERT INTO clicks (id, url_id, ip_address, browser, device, referrer, clicked_at) "
-                "VALUES (:id, :url_id, :ip_address, :browser, :device, :referrer, :clicked_at)"
+                "SELECT CAST(:id AS uuid), urls.id, CAST(:ip_address AS varchar), CAST(:browser AS varchar), "
+                "CAST(:device AS varchar), CAST(:referrer AS text), CAST(:clicked_at AS timestamptz) "
+                "FROM urls WHERE urls.id = CAST(:url_id AS uuid) FOR KEY SHARE"
             ),
             rows,
         )
