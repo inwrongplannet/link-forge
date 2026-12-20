@@ -313,7 +313,7 @@ code.chip {
 .repairs { border-top: 1px solid var(--line-strong); }
 .repairs li { display: grid; grid-template-columns: 36px minmax(0, 240px) minmax(0, 1fr) minmax(0, 236px); gap: 24px; padding: 22px 0; border-bottom: 1px solid var(--line); }
 .repairs svg { color: var(--ember); }
-.repairs h3, .steps h3, .next h3 { font-size: 17px; font-weight: 600; line-height: 1.35; }
+.repairs h3, .steps h3 { font-size: 17px; font-weight: 600; line-height: 1.35; }
 .repairs p { color: var(--text-2); font-size: 15px; line-height: 1.7; }
 .where { color: var(--text-3); font: 12px/1.8 var(--mono); text-align: right; }
 .files span, .where b { min-width: 0; overflow-wrap: anywhere; }
@@ -339,21 +339,32 @@ code.chip {
 .steps p { margin-top: 6px; color: var(--text-2); font-size: 15px; line-height: 1.65; }
 .steps + .callout { margin-top: 36px; line-height: 1.75; }
 
-/* ---------- next ---------- */
+/* ---------- goals ---------- */
+
+.goal-head { max-width: 900px; }
+.goal-head h2 { font-size: clamp(40px, 6.4vw, 80px); line-height: 1.04; }
+.goal-head h2 em { color: var(--ok); font-style: normal; }
+.goal-head p { max-width: 660px; }
 
 .gauges { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 16px; }
 .gauge { padding: 20px; }
 .gauge h3 { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--text-2); font-size: 15px; font-weight: 400; }
 .gauge h3 span { display: flex; align-items: center; gap: 7px; color: var(--state); font: 12px var(--mono); }
-.gauge strong { display: block; margin-top: 8px; font: 600 40px/1.2 var(--cond); }
+.gauge strong { display: block; margin-top: 8px; font: 600 56px/1.15 var(--cond); }
 .dial { position: relative; height: 10px; margin-top: 14px; background: var(--sunk); border: 1px solid var(--line); border-radius: 2px; }
 .dial::before { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--value); background: var(--state); border-radius: 1px; }
 .dial::after { content: ""; position: absolute; left: var(--goal); top: -5px; width: 2px; height: 18px; background: var(--text); }
 .gauge p { margin-top: 12px; color: var(--text-3); font: 12px/1.6 var(--mono); }
-.next { margin-top: 36px; border-top: 1px solid var(--line-strong); }
-.next li { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 20px; padding: 20px 0; border-bottom: 1px solid var(--line); }
-.next li::before { content: ""; height: 20px; margin-top: 2px; border: 3px dashed var(--line-control); border-radius: 10px; }
-.next p { max-width: 640px; margin-top: 6px; color: var(--text-2); font-size: 15px; line-height: 1.65; }
+/* goals for later: same shape as the gauges, but outlined and not lit yet */
+.later { margin-top: 72px; }
+.later > h3 { font: 600 clamp(26px, 2.8vw, 34px)/1.15 var(--cond); letter-spacing: -.01em; }
+.later > h3 + p { margin-top: 10px; color: var(--text-2); font-size: 17px; }
+.later ul { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; margin-top: 28px; }
+.later li { padding: 20px; border: 2px dashed var(--line-control); border-radius: 5px; color: var(--text-2); font-size: 15px; }
+.later h4 { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; font: 400 15px/1.5 var(--sans); }
+.later h4 span { color: var(--ember); font: 12px var(--mono); }
+.later strong { display: block; margin-block: 8px 6px; color: var(--ember-hi); font: 600 40px/1.15 var(--cond); }
+.later .today { margin-top: 12px; color: var(--text-3); font: 12px/1.6 var(--mono); }
 
 /* ---------- run it, footer ---------- */
 
