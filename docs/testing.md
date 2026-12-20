@@ -17,6 +17,8 @@ tests/
 ├── integration/             # Integration tests
 │   ├── test_auth_flow.py           # Register/login/token flow
 │   ├── test_redirect_fast_path.py  # Cached redirects and their fallbacks
+│   ├── test_delete_url.py          # Deleting links that have clicks
+│   ├── test_ui_serving.py          # Web app routes & reserved aliases
 │   └── test_urls_api.py            # URL CRUD & redirect
 ├── unit/                    # Unit tests
 │   ├── test_concurrency_middleware.py   # Request queue

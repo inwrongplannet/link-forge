@@ -5,7 +5,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.api import analytics, auth, health, redirect, urls
+from app.api import analytics, auth, health, redirect, ui, urls
 from app.cache.flush_worker import run_flush_worker_async
 from app.database.bootstrap import initialize_database
 from app.database.config import settings
@@ -63,6 +63,8 @@ def create_app() -> FastAPI:
     )
 
     app.include_router(health.router)
+    if ui.ui_available():
+        app.include_router(ui.router)  # before redirect: /app must not match /{short_code}
     app.include_router(urls.router)
     app.include_router(redirect.router)
     app.include_router(auth.router)

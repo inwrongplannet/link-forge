@@ -1,4 +1,12 @@
-# Use official python runtime as a base image
+# Stage 1: build the web UI (Node is not needed at runtime)
+FROM node:22-alpine AS ui
+WORKDIR /frontend
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+# Stage 2: the API, which also serves the built UI under /app
 FROM python:3.12-slim
 
 # Set environment variables
@@ -20,6 +28,7 @@ RUN pip install --upgrade pip \
 
 # Copy the project files
 COPY . .
+COPY --from=ui /frontend/dist ./frontend/dist
 
 # Expose port
 EXPOSE 8000

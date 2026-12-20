@@ -24,12 +24,13 @@ from app.analytics.parser import extract_browser_and_device
 from app.api.redirect import MISS_SENTINEL
 from app.cache.click_buffer import lookup_and_buffer_click_async
 from app.cache.metrics import cache_hits, clicks_buffered
+from app.core.reserved import RESERVED_PATHS
 from app.database.config import settings
 import app.middleware.rate_limit as rate_limit_module
 from app.middleware.rate_limit import WINDOW_SECONDS, identity_for, rate_headers
 
 _CODE = re.compile(r"^/([A-Za-z0-9_-]{1,64})$")
-_RESERVED = frozenset({"health", "ready", "metrics", "docs", "redoc", "openapi"})
+_RESERVED = RESERVED_PATHS
 _ROUTE = SimpleNamespace(path="/{short_code}")  # label used by the metrics middleware
 
 

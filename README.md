@@ -21,6 +21,7 @@
 - **Short links** with your own alias, an expiry date and an on/off switch
 - **Click analytics** by day, browser, device and referrer
 - **Accounts and rate limits** built in
+- **Web app** for all of it, served by the API at `/app`
 - **1,646 redirects a second** with 500 users and 0.03% errors ([how it was measured](loadtests/RESULTS.md))
 
 ## Quick start
@@ -33,7 +34,7 @@ cd link-forge
 docker compose up --build -d
 ```
 
-Open <http://localhost:8080/docs> to create an account and shorten your first link. To run it without Docker, see [Deployment](docs/deployment.md).
+Open <http://localhost:8080> to create an account, shorten links and see their clicks. The API explorer is at <http://localhost:8080/docs>. To run it without Docker, see [Deployment](docs/deployment.md).
 
 ## Documentation
 

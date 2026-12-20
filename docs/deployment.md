@@ -49,6 +49,18 @@ uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
 
 The database tables are created on first start. The API will be available at `http://localhost:8000`.
 
+### Web App
+
+The web app in `frontend/` is optional for local development and needs Node.js 22+. Build it before you start the server, which then serves it at `http://localhost:8000/app/`:
+
+```bash
+cd frontend
+npm ci
+npm run build
+```
+
+While working on the web app, run `npm run dev` instead. It reloads on save and sends API calls to the Docker Compose stack on port 8080 (change that in `vite.config.ts`).
+
 ### Run Tests
 
 ```bash
@@ -75,7 +87,8 @@ Compose reads overrides such as `JWT_SECRET`, `BASE_URL` and the `RATE_LIMIT_*` 
 
 | Service | URL | Purpose |
 |---|---|---|
-| API | `http://localhost:8080` | Application |
+| Web app | `http://localhost:8080` | Opens `/app/` |
+| API | `http://localhost:8080/api/v1` | Application |
 | API Docs | `http://localhost:8080/docs` | Swagger UI |
 | PostgreSQL | `localhost:5433` | Database (external access) |
 | Redis | `localhost:6380` | Cache (external access) |
@@ -104,12 +117,12 @@ docker compose down -v
 
 ## Dockerfile
 
-The production `Dockerfile` uses `python:3.12-slim` and:
+The production `Dockerfile` first builds the web app with `node:22-alpine`. The final image uses `python:3.12-slim`, has no Node.js, and:
 
 1. Sets `PYTHONDONTWRITEBYTECODE=1` and `PYTHONUNBUFFERED=1`
 2. Installs system dependencies: `gcc`, `libpq-dev`, `curl`
 3. Installs Python dependencies from `requirements.txt`
-4. Copies the project files
+4. Copies the project files and the built web app
 5. Exposes port 8000
 6. Runs `alembic upgrade head`, then `uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 6 --no-access-log`
 
@@ -126,7 +139,7 @@ docker run -p 8000:8000 \
 
 ### Use the Published Image
 
-Each [release](https://github.com/inwrongplannet/link-forge/releases) is published to GitHub Packages by `.github/workflows/publish-image.yml`. The image holds only the API, so point it at your own PostgreSQL and Redis:
+Each [release](https://github.com/inwrongplannet/link-forge/releases) is published to GitHub Packages by `.github/workflows/publish-image.yml`. The image holds the API and the web app, so point it at your own PostgreSQL and Redis:
 
 ```bash
 docker run -p 8000:8000 \

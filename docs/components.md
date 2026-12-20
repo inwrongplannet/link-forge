@@ -157,7 +157,7 @@ Pure ASGI middleware that records Prometheus request metrics with `prometheus-cl
 
 ### `redirect_fast_path.py` — RedirectFastPath
 
-Pure ASGI shortcut for `GET /<short_code>` (a single path segment; `health`, `ready`, `metrics`, `docs`, `redoc` and `openapi` are excluded). For each such request it:
+Pure ASGI shortcut for `GET /<short_code>` (a single path segment; names in `RESERVED_PATHS` from `app/core/reserved.py` are excluded). For each such request it:
 
 1. Makes one Redis call, a Lua script that counts the request against the redirect rate limit, GETs the cached link and, for active links without an expiry, buffers the click
 2. Answers `429` if the request is over the limit
@@ -256,7 +256,7 @@ Pydantic models for request validation and response serialization.
 ### `url.py`
 | Schema | Fields | Validators |
 |---|---|---|
-| `UrlCreateRequest` | `original_url` (HttpUrl), `custom_alias` (optional), `expires_at` (optional) | Alias must be alphanumeric |
+| `UrlCreateRequest` | `original_url` (HttpUrl), `custom_alias` (optional), `expires_at` (optional) | Alias must be alphanumeric, up to 16 characters and not in `RESERVED_PATHS` |
 | `UrlResponse` | `id`, `short_code`, `short_url`, `original_url`, `is_active`, `click_count`, `expires_at`, `created_at` | `from_attributes = True` |
 | `UrlUpdateRequest` | `original_url` (optional), `is_active` (optional), `expires_at` (optional) | — |
 
