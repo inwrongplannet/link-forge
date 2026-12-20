@@ -1,7 +1,7 @@
 import uuid
 
 from fastapi import APIRouter, Depends, HTTPException, Query, Request, Response, status
-from sqlalchemy import asc, desc, or_, select
+from sqlalchemy import asc, delete, desc, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 import app.cache.redis_client as redis_module
@@ -9,6 +9,7 @@ from app.auth.dependencies import get_current_user
 from app.database.config import settings
 from app.database.session import get_async_db
 from app.middleware.rate_limit import rate_limit
+from app.models.click import Click
 from app.models.url import Url
 from app.models.user import User
 from app.schemas.url import UrlCreateRequest, UrlResponse, UrlUpdateRequest
@@ -64,7 +65,8 @@ async def update_url(url_id: uuid.UUID, payload: UrlUpdateRequest, current_user:
 
 @router.delete("/{url_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_url(url_id: uuid.UUID, current_user: User = Depends(get_current_user), db: AsyncSession = Depends(get_async_db)):
-    result = await db.execute(select(Url).where(Url.id == url_id))
+    # Lock the row so the flush worker can't add clicks between the two deletes.
+    result = await db.execute(select(Url).where(Url.id == url_id).with_for_update())
     url_row = result.scalar_one_or_none()
     if url_row is None:
         raise HTTPException(status_code=404, detail="URL not found")
@@ -73,9 +75,13 @@ async def delete_url(url_id: uuid.UUID, current_user: User = Depends(get_current
         raise HTTPException(status_code=403, detail="You do not own this URL")
         
     short_code = url_row.short_code
+    await db.execute(delete(Click).where(Click.url_id == url_id))
     await db.delete(url_row)
     await db.commit()
-    await redis_module.async_redis_client.delete(f"url:{short_code}")
+    # Drop unflushed clicks too, or a new link that reuses the alias would inherit them.
+    await redis_module.async_redis_client.delete(
+        f"url:{short_code}", f"clicks:count:{short_code}", f"clicks:events:{short_code}"
+    )
     return None
 
 ALLOWED_SORT_FIELDS = {"created_at", "click_count", "short_code"}

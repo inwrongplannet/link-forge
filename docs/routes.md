@@ -102,7 +102,7 @@ Create a new shortened URL.
 ```json
 {
   "original_url": "string (valid HTTP/HTTPS URL, required)",
-  "custom_alias": "string (alphanumeric only, optional)",
+  "custom_alias": "string (alphanumeric only, up to 16 characters, not a reserved name, optional)",
   "expires_at": "datetime (ISO 8601, optional)"
 }
 ```
@@ -181,7 +181,7 @@ Update a URL's properties. Only the owner can update.
 
 ### `DELETE /api/v1/urls/{url_id}`
 
-Permanently delete a URL. Only the owner can delete.
+Permanently delete a URL and its recorded clicks. Only the owner can delete.
 
 **Responses:**
 | Status | Description |
@@ -190,7 +190,7 @@ Permanently delete a URL. Only the owner can delete.
 | `403 Forbidden` | Authenticated user does not own this URL. |
 | `404 Not Found` | URL does not exist. |
 
-**Side Effects:** Invalidates the Redis cache key `url:{short_code}` after deletion.
+**Side Effects:** Removes the Redis cache key `url:{short_code}` and any clicks not yet saved to PostgreSQL.
 
 ---
 
@@ -266,6 +266,19 @@ Readiness probe. Checks PostgreSQL and Redis connectivity.
 |---|---|
 | `200 OK` | All checks passed. `{"ready": true, "checks": {"database": true, "redis": true}}` |
 | `503 Service Unavailable` | One or more checks failed. Includes `errors` object with failure details. |
+
+---
+
+## Web App (`app/api/ui.py`)
+
+These routes exist only when `frontend/dist` has been built, which the Docker image always does.
+
+| Route | Description |
+|---|---|
+| `GET /`, `GET /app` | `307` to `/app/` |
+| `GET /app/{path}` | A built file, or `index.html` for the app's own pages such as `/app/links/{id}` |
+
+The names `app`, `api`, `docs`, `health`, `metrics`, `openapi`, `ready` and `redoc` can't be used as a custom alias (`422`).
 
 ---
 

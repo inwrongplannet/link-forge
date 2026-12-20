@@ -85,7 +85,7 @@ The app is created via a factory function `create_app()` in `app/main.py`. This:
 2. On startup, calls `initialize_database()` to run the Alembic migrations
 3. Starts the click flush worker as an `asyncio.create_task` (not a thread)
 4. Adds the pure ASGI middleware stack, outermost first: `ConcurrencyLimiterMiddleware`, `MetricsMiddleware` (Prometheus), `RedirectFastPath`; the FastAPI router sits innermost (see Request Flow)
-5. Includes all API routers (`health`, `urls`, `redirect`, `auth`, `analytics`)
+5. Includes all API routers (`health`, `urls`, `redirect`, `auth`, `analytics`), and `ui` ahead of `redirect` when the web app has been built
 6. Registers global exception handlers for `SQLAlchemyError`, `RequestValidationError`, and `Exception`
 7. Rate limiting is enforced by the Redis-backed limiter in `app/middleware/rate_limit.py` (no SlowAPI)
 
@@ -106,8 +106,8 @@ MetricsMiddleware              (Prometheus request metrics)
     │
     ▼
 RedirectFastPath               (app/middleware/redirect_fast_path.py)
-    │  GET /<short_code> only (single path segment; not health, ready,
-    │  metrics, docs, redoc, openapi)
+    │  GET /<short_code> only (single path segment; not a reserved name,
+    │  see app/core/reserved.py)
     │  1. One Redis call: a Lua script counts the request against the rate
     │     limit, GETs the cached link and, for active links without an
     │     expiry, buffers the click
@@ -136,6 +136,7 @@ link-forge/
 │   │   ├── auth.py          # POST /register, /login, /refresh
 │   │   ├── health.py        # GET /health, /ready
 │   │   ├── redirect.py      # GET /{short_code} → 302 redirect
+│   │   ├── ui.py            # Serves the web app at /app
 │   │   └── urls.py          # CRUD for shortened URLs
 │   ├── analytics/           # Click analytics logic
 │   │   ├── parser.py        # User-agent → browser + device
@@ -149,7 +150,8 @@ link-forge/
 │   │   ├── flush_worker.py  # Background batch flush (sync thread + async task)
 │   │   ├── metrics.py       # Prometheus cache + click-buffer counters
 │   │   └── redis_client.py  # Redis singleton (sync + async_redis_client)
-│   ├── core/                # Reserved for future core config
+│   ├── core/
+│   │   └── reserved.py      # Paths that can't be short codes
 │   ├── database/            # Database connection & config
 │   │   ├── bootstrap.py     # Runs migrations on startup
 │   │   ├── config.py        # Settings (pydantic-settings)
@@ -173,6 +175,7 @@ link-forge/
 │   └── utils/               # Shared utilities
 │       ├── logging.py       # JSON log formatter
 │       └── short_code.py    # Cryptographic short code generator
+├── frontend/                # Web app (Vite + React), built into frontend/dist
 ├── migrations/              # Alembic migrations
 │   ├── env.py
 │   ├── script.py.mako

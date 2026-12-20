@@ -7,6 +7,26 @@ on:
     branches: [main]
 
 jobs:
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install, audit and build
+        run: |
+          npm ci
+          npm audit --audit-level=high
+          npm run build
+
   test:
     runs-on: ubuntu-latest
     services:

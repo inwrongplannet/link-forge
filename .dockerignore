@@ -25,6 +25,10 @@ wheels/
 .installed.cfg
 *.egg
 
+# Frontend (built inside the image)
+frontend/node_modules/
+frontend/dist/
+
 # Virtual Environment
 .venv/
 venv/
