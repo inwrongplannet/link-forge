@@ -28,6 +28,8 @@ wheels/
 # Frontend (built inside the image)
 frontend/node_modules/
 frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
 
 # Virtual Environment
 .venv/

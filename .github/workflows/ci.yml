@@ -75,3 +75,66 @@ jobs:
           JWT_SECRET: ci-super-secret-key
           PYTHONPATH: .
         run: pytest tests/ -s
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: link_forge_user
+          POSTGRES_PASSWORD: password123
+          POSTGRES_DB: link_forge
+        ports:
+          - "5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U link_forge_user -d link_forge"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 5
+      redis:
+        image: redis:7-alpine
+        ports:
+          - "6379:6379"
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+          cd frontend
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Build the web app
+        working-directory: frontend
+        run: npm run build
+
+      # The Playwright config starts the app, with the rate limits off.
+      - name: Run browser tests
+        working-directory: frontend
+        env:
+          DATABASE_URL: postgresql+psycopg://link_forge_user:password123@localhost:5432/link_forge
+          REDIS_URL: redis://localhost:6379/0
+          JWT_SECRET: ci-only-secret-for-browser-tests-32-bytes
+        run: npm run test:e2e
+
+      - name: Upload the report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            frontend/playwright-report/
+            frontend/test-results/

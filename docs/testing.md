@@ -1,6 +1,6 @@
 # Testing
 
-Link Forge has a comprehensive testing strategy covering API tests, integration tests, manual shell scripts, and load tests.
+Link Forge has a comprehensive testing strategy covering API tests, integration tests, browser tests, manual shell scripts, and load tests.
 
 ---
 
@@ -163,6 +163,54 @@ Manual smoke test scripts that start a uvicorn server and exercise all endpoints
 | `test_endpoints.sh` | Local server | 8000 | Full CRUD + redirect + analytics |
 | `test_docker.sh` | Docker container | 8080 | Same flow against Docker |
 | `test_final.sh` | Local server | 8000 | Includes duplicate registration and invalid UUID tests |
+
+---
+
+## Browser Tests
+
+Playwright smoke tests for the web app, in `frontend/e2e/`. They drive a real browser against FastAPI serving the built app at `/app`, with Postgres and Redis behind it.
+
+| Test | Checks |
+|---|---|
+| Register and sign in | A new account can sign out and sign in again |
+| Wrong password | The sign-in page shows a message |
+| Alias | A link is created with a chosen alias |
+| Reserved alias | `health` is refused with a message |
+| Click analytics | Opening the short link redirects and shows up as a click |
+| Edit destination | The short link goes to the new address |
+| Switch off | The short link answers `410` |
+| Bulk delete | The selected links are deleted and the others kept |
+| QR dialog | The code is shown and **Download PNG** saves a PNG file |
+
+### Run them
+
+You need Postgres, Redis, the Python packages from `requirements.txt` and Node 22 or later. Use a database you don't care about: the tests leave accounts and links behind.
+
+```bash
+cd frontend
+npm ci
+npx playwright install chromium   # once
+npm run build                     # again after every change to the app
+
+DATABASE_URL=postgresql+psycopg://link_forge_user:password123@localhost:5433/link_forge \
+REDIS_URL=redis://localhost:6380/0 \
+npm run test:e2e
+```
+
+Those addresses are the Docker Compose database and Redis (`docker compose up -d db redis`).
+
+Playwright starts its own copy of the app on port 8123, with the three rate limits set to `0`, and stops it afterwards. The app runs the migrations as it starts.
+
+| Variable | Effect |
+|---|---|
+| `E2E_PYTHON` | Python that runs the app (default `python`), for example `.venv/bin/python` (relative to the project root) |
+| `E2E_PORT` | Port for that copy of the app (default `8123`) |
+| `E2E_BROWSER_CHANNEL` | `chrome` uses your installed Google Chrome, so you can skip `playwright install` |
+| `E2E_BASE_URL` | Test an app that is already running instead. Start it with the rate limits off, and set its `BASE_URL` to the same address, or short links point elsewhere |
+
+After a failure, `npx playwright show-trace test-results/<test>/trace.zip` replays it. The click test waits for the click flush worker, which writes every 10 seconds.
+
+CI runs these in the `e2e` job and uploads the report and traces if it fails.
 
 ---
 
