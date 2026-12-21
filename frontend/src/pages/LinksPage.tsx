@@ -205,7 +205,10 @@ export default function LinksPage() {
           <div className={`tr ${selected.has(l.id) ? "picked" : ""}`} key={l.id}>
             <span><input type="checkbox" checked={selected.has(l.id)} onChange={() => toggleOne(l.id)} aria-label={`Select ${l.short_code}`} /></span>
             <span className="short">
-              <a href={l.short_url} target="_blank" rel="noreferrer">{shortLabel(l.short_url)}</a>
+              <a href={l.short_url} target="_blank" rel="noreferrer" title={l.short_url} aria-label={shortLabel(l.short_url)}>
+                <span className="host">{shortLabel(l.short_url).slice(0, -(l.short_code.length + 1))}</span>
+                <span className="alias">/{l.short_code}</span>
+              </a>
               <button className="icon" onClick={() => copy(l)} aria-label={`Copy ${l.short_url}`}>Copy</button>
             </span>
             <span className="dest">
