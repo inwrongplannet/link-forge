@@ -149,7 +149,7 @@ docker run -p 8000:8000 \
   -e REDIS_URL="redis://your-redis-host:6379/0" \
   -e JWT_SECRET="your-secret" \
   -e BASE_URL="http://localhost:8000" \
-  ghcr.io/inwrongplannet/link-forge:1.2.0
+  ghcr.io/inwrongplannet/link-forge:1.2.1
 ```
 
 Keep the same `JWT_SECRET` between restarts, or everyone is signed out. With 6 workers the app can open more than 240 database connections, so raise PostgreSQL's `max_connections` (Compose uses 300) or lower `POOL_SIZE` and `MAX_OVERFLOW`.
