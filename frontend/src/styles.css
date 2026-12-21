@@ -36,9 +36,12 @@ button.icon { height: auto; padding: 2px 6px; border-color: transparent; font-si
 button.danger-text:hover { color: var(--danger); }
 
 .top { display: flex; align-items: center; justify-content: space-between; padding: 12px 24px; border-bottom: 1px solid var(--border); background: var(--surface); }
-.logo { font-weight: 500; font-size: 16px; color: var(--text); } .logo:hover { text-decoration: none; }
+.logo { white-space: nowrap; font-weight: 500; font-size: 16px; color: var(--text); } .logo:hover { text-decoration: none; }
 .logo.center { text-align: center; font-size: 20px; margin-bottom: 16px; }
-.who { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--muted); }
+.top { gap: 12px; }
+.who { display: flex; align-items: center; gap: 14px; font-size: 13px; color: var(--muted); min-width: 0; }
+.who a, .who button { flex: none; white-space: nowrap; }
+.who span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .journey { text-align: center; font-size: 13px; margin: 16px 0 0; }
 .page { max-width: 980px; margin: 0 auto; padding: 24px; }
 
@@ -80,7 +83,7 @@ button.danger-text:hover { color: var(--danger); }
 .seg button.on { background: var(--soft); color: var(--text); font-weight: 500; }
 
 .back { font-size: 13px; display: inline-block; margin-bottom: 12px; }
-.detail-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-bottom: 16px; }
+.detail-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px 16px; margin-bottom: 16px; }
 .short-text { font-family: ui-monospace, Menlo, monospace; font-size: 18px; color: var(--accent); }
 .orig-line { font-size: 13px; margin-top: 4px; word-break: break-all; }
 .pill { font-size: 12px; padding: 2px 8px; border-radius: 8px; background: var(--soft); color: var(--muted); }
@@ -94,6 +97,8 @@ button.danger-text:hover { color: var(--danger); }
 .bar-track { flex: 1; height: 6px; background: var(--soft); border-radius: 3px; overflow: hidden; } .bar-track i { display: block; height: 100%; background: var(--accent); }
 
 @media (max-width: 720px) {
+  .top { padding: 12px 16px; }
+  .who { gap: 10px; }
   .shorten { grid-template-columns: 1fr; }
   .tr { grid-template-columns: 24px minmax(0, 1fr) 60px 52px; }
   .tr .dest, .tr .actions { grid-column: 1 / -1; order: 1; } .th span:nth-child(3), .th span:nth-child(6) { display: none; }
@@ -133,8 +138,8 @@ a.button.primary { background: var(--primary); color: var(--on-primary); border-
 .toast.error { background: var(--danger); color: var(--on-danger); }
 .toast .icon { color: inherit; font-size: 18px; padding: 0 6px; }
 
-.head-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
-.chart-head { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+.head-actions { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; max-width: 100%; }
+.chart-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
 .chart-head h3 { margin: 0; }
 .seg.compact button { flex: none; height: 30px; padding: 0 10px; font-size: 13px; }
 .chart-wrap { position: relative; height: 152px; margin: 52px 0 8px 34px; }
