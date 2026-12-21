@@ -53,7 +53,10 @@ button.danger-text:hover { color: var(--danger); }
 .th { font-size: 12px; color: var(--muted); background: var(--soft); }
 .num { text-align: right; font-variant-numeric: tabular-nums; }
 .short { display: flex; align-items: center; gap: 4px; font-family: ui-monospace, Menlo, monospace; font-size: 13px; min-width: 0; }
-.short a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A long domain is cut off, never the alias after it. */
+.short a { display: flex; min-width: 0; white-space: nowrap; }
+.short .host { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.short .alias { flex: none; }
 .orig { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .dest { min-width: 0; display: flex; flex-direction: column; }
 .expiry { font-size: 12px; color: var(--muted); } .expiry.past { color: var(--danger); }
@@ -94,6 +97,9 @@ button.danger-text:hover { color: var(--danger); }
   .shorten { grid-template-columns: 1fr; }
   .tr { grid-template-columns: 24px minmax(0, 1fr) 60px 52px; }
   .tr .dest, .tr .actions { grid-column: 1 / -1; order: 1; } .th span:nth-child(3), .th span:nth-child(6) { display: none; }
+  /* Too narrow for one line: the alias moves below the domain, and Copy below that. */
+  .short, .short a { flex-wrap: wrap; }
+  .short .alias { flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
   .breakdowns, .stats, .stats.four { grid-template-columns: 1fr; }
 }
 
