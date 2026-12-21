@@ -67,3 +67,8 @@ def test_analytics_flow(client):
     print("Unauthorized access blocked successfully!")
 
     print("All tests passed.")
+
+
+def test_analytics_for_a_malformed_id_is_404(client, auth_headers_for_two_users):
+    res = client.get("/api/v1/urls/garbage/analytics", headers=auth_headers_for_two_users[0])
+    assert res.status_code == 404

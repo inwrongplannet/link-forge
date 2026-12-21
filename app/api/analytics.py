@@ -1,3 +1,5 @@
+import uuid
+
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +15,11 @@ router = APIRouter(prefix="/api/v1/urls", tags=["analytics"], dependencies=[Depe
 
 @router.get("/{url_id}/analytics", response_model=AnalyticsSummary)
 async def get_analytics(url_id: str, current_user=Depends(get_current_user), db: AsyncSession = Depends(get_async_db)):
+    try:
+        uuid.UUID(url_id)
+    except ValueError:
+        # Not an ID at all, so there is no such link. Postgres would reject the query with an error.
+        raise HTTPException(status_code=404, detail="URL not found") from None
     result = await db.execute(select(Url).where(Url.id == url_id))
     url_row = result.scalar_one_or_none()
     if url_row is None or url_row.user_id != current_user.id:
