@@ -366,6 +366,17 @@ code.chip {
 .later strong { display: block; margin-block: 8px 6px; color: var(--ember-hi); font: 600 40px/1.15 var(--cond); }
 .later .today { margin-top: 12px; color: var(--text-3); font: 12px/1.6 var(--mono); }
 
+/* ---------- the app ---------- */
+
+.shot { margin: 0; overflow: hidden; }
+.shot a { display: block; background: #161615; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot-pair { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr); gap: 16px; align-items: start; margin-top: 16px; }
+.features { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 16px 24px; margin-top: 32px; }
+.features li { padding: 18px 0 0; border-top: 1px solid var(--line-strong); }
+.features h3 { font-size: 17px; font-weight: 600; line-height: 1.35; }
+.features p { margin-top: 6px; color: var(--text-2); font-size: 15px; line-height: 1.65; }
+
 /* ---------- run it, footer ---------- */
 
 .install { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 24px 44px; align-items: start; }
@@ -384,7 +395,7 @@ code.chip {
 /* ---------- smaller screens ---------- */
 
 @media (max-width: 960px) {
-  .hero .wrap, .split, .pair, .install { grid-template-columns: minmax(0, 1fr); }
+  .hero .wrap, .split, .pair, .install, .shot-pair { grid-template-columns: minmax(0, 1fr); }
   .repairs li { grid-template-columns: 36px minmax(0, 1fr); gap: 8px 16px; }
   .repairs li > :nth-child(n+3) { grid-column: 2; }
   .where { text-align: left; }
