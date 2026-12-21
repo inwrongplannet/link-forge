@@ -90,10 +90,12 @@ Compose reads overrides such as `JWT_SECRET`, `BASE_URL` and the `RATE_LIMIT_*` 
 | Web app | `http://localhost:8080` | Opens `/app/` |
 | API | `http://localhost:8080/api/v1` | Application |
 | API Docs | `http://localhost:8080/docs` | Swagger UI |
-| PostgreSQL | `localhost:5433` | Database (external access) |
-| Redis | `localhost:6380` | Cache (external access) |
+| PostgreSQL | `localhost:5433` | Database, from this computer only |
+| Redis | `localhost:6380` | Cache, from this computer only |
 | Prometheus | `http://localhost:9090` | Metrics |
 | Grafana | `http://localhost:3001` | Dashboards |
+
+PostgreSQL, Redis, Prometheus and Grafana listen on `127.0.0.1` only, because they use default or no passwords. To reach one from another machine, use an SSH tunnel, for example `ssh -L 3001:localhost:3001 user@server`. The web app on port 8080 is open to the network.
 
 ### Run Tests in Docker
 
