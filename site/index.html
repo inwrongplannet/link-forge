@@ -28,6 +28,7 @@
       <a href="#repairs">Repairs</a>
       <a href="#how">Architecture</a>
       <a href="#goals">Goals</a>
+      <a href="#app">App</a>
       <a href="https://github.com/inwrongplannet/link-forge">GitHub ↗</a>
     </nav>
   </div>
@@ -721,8 +722,42 @@ redis.call(<span class="ok">'RPUSH'</span>, KEYS[3], click)</pre>
   </div>
 </section>
 
+<!-- The web app. Screenshots use made-up accounts, links and clicks. -->
+<section class="section" id="app">
+  <div class="wrap">
+    <div class="rail">The app <span>new in 1.2.0</span></div>
+    <div class="section-head">
+      <h2>Now it has a front end.</h2>
+      <p>Sign in, shorten a link and watch what happens to it, without touching the API. It comes up with everything else at <code class="chip">localhost:8080</code>.</p>
+    </div>
+
+    <figure class="panel shot">
+      <div class="panel-bar"><span>My links</span><span>demo data</span></div>
+      <a href="screenshots/app-links.png"><img src="screenshots/app-links.png" width="1590" height="1133" loading="lazy" alt="The links page: totals for links, active links and clicks, a form to shorten a URL, search and sort, and a table of six short links with two selected for switching on, switching off or deleting."></a>
+    </figure>
+
+    <div class="shot-pair">
+      <figure class="panel shot">
+        <div class="panel-bar"><span>Analytics</span><span>demo data</span></div>
+        <a href="screenshots/app-analytics.png"><img src="screenshots/app-analytics.png" width="1590" height="1205" loading="lazy" alt="Analytics for one link: total clicks, busiest day and daily average, a bar chart of clicks over 14 days, and breakdowns by browser, device and referring site."></a>
+      </figure>
+      <figure class="panel shot">
+        <div class="panel-bar"><span>QR code</span><span>PNG</span></div>
+        <a href="screenshots/app-qr.png"><img src="screenshots/app-qr.png" width="657" height="633" loading="lazy" alt="A QR code for a short link, with buttons to copy the link and download the image."></a>
+      </figure>
+    </div>
+
+    <ul class="features">
+      <li><h3>Manage links</h3><p>Pick your own alias and an expiry date. Edit where a link goes later, and its short address stays the same.</p></li>
+      <li><h3>Work in bulk</h3><p>Select several links to switch on, switch off or delete them together.</p></li>
+      <li><h3>Read the clicks</h3><p>Look back 7, 14, 30 or 90 days, by browser, device and referring site.</p></li>
+      <li><h3>Take it offline</h3><p>Download a QR code for any link and put it on a poster or a slide.</p></li>
+    </ul>
+  </div>
+</section>
+
 <!-- Run it -->
-<section class="section" id="run">
+<section class="section band" id="run">
   <div class="wrap">
     <div class="rail">Run it <span>5 services</span></div>
     <div class="section-head">
@@ -742,7 +777,8 @@ redis.call(<span class="ok">'RPUSH'</span>, KEYS[3], click)</pre>
         <p class="note">Load testing it yourself? Set the three <code class="chip">RATE_LIMIT_*</code> variables to <code class="chip">0</code> first, or you’ll meet fix 4.</p>
       </div>
       <ul class="ports">
-        <li><i class="lamp ok" aria-hidden="true"></i>API <code>:8080</code></li>
+        <li><i class="lamp ok" aria-hidden="true"></i>Web app <code>:8080</code></li>
+        <li><i class="lamp ok" aria-hidden="true"></i>API <code>:8080/api/v1</code></li>
         <li><i class="lamp ok" aria-hidden="true"></i>Swagger docs <code>:8080/docs</code></li>
         <li><i class="lamp dim" aria-hidden="true"></i>Postgres 15 <code>:5433</code></li>
         <li><i class="lamp dim" aria-hidden="true"></i>Redis 7 <code>:6380</code></li>
@@ -765,6 +801,7 @@ redis.call(<span class="ok">'RPUSH'</span>, KEYS[3], click)</pre>
       <a href="#journey">Journey</a><a href="https://github.com/inwrongplannet/link-forge">Source</a>
       <a href="#repairs">Small repairs</a><a href="https://github.com/inwrongplannet/link-forge/blob/main/loadtests/RESULTS.md">Test results</a>
       <a href="#how">Architecture</a><a href="https://github.com/inwrongplannet/link-forge/tree/main/docs">Docs</a>
+      <a href="#app">The app</a>
     </nav>
   </div>
 </footer>
